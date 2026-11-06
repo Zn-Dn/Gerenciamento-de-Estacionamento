@@ -5,8 +5,7 @@ const elementoVagasTotais = document.querySelector(".vagas-totais strong")!;
 const buttonCadastra = document.querySelector<HTMLButtonElement>(".cadastra");
 const buscar = document.querySelector<HTMLButtonElement>("#buscar");
 
-// CORREÇÃO: Cards e Opcoes não são <select>, são elementos genéricos (HTMLElement).
-// Também foram movidos para antes dos listeners que os usam.
+
 const Focus = document.querySelector<HTMLButtonElement>(".focus");
 const Cards = document.querySelector<HTMLElement>(".cards");
 const Opcoes = document.querySelector<HTMLElement>(".opcoes");
@@ -14,7 +13,7 @@ const Opcoes = document.querySelector<HTMLElement>(".opcoes");
 const mostra = document.createElement("button");
 mostra.innerHTML = `<i class="fa-solid fa-arrows-to-dot"></i>`;
 mostra.classList.add("mostra");
-// CORREÇÃO: a variável "body" guardava o retorno do appendChild e nunca era usada.
+
 document.body.appendChild(mostra);
 
 mostra.addEventListener("click", () => {
@@ -25,7 +24,7 @@ mostra.addEventListener("click", () => {
 
 Focus?.addEventListener("click", () => {
     mostra.style.display = "flex";
-    // CORREÇÃO: toggle podia mostrar o botão "mostra" com os cards ainda visíveis.
+    
     Cards?.classList.add("escondido");
     Opcoes?.classList.add("escondido");
 });
@@ -39,7 +38,6 @@ elementoVagasOcupadas.textContent = String(vagasOcupadas);
 elementoVagasTotais.textContent = String(vagasTotais);
 // estuda para melhor compreecao
 
-// Formato de cada vaga ocupada que o backend devolve em /vagas/ocupadas
 interface VagaOcupada {
     numero: number;
     entrada: number;
@@ -57,8 +55,7 @@ interface Cliente {
 
 let cardAberto: boolean = false;
 
-// CORREÇÃO: agora SEMPRE devolve uma lista (antes devolvia undefined em alguns
-// caminhos, o que quebrava a função Formata com "Cannot read properties of undefined").
+
 async function criarcardsposicao(): Promise<VagaOcupada[]> {
     const posicaoVagas = document.querySelector<HTMLElement>(".posicao-carros");
     if (!posicaoVagas) return [];
@@ -66,7 +63,7 @@ async function criarcardsposicao(): Promise<VagaOcupada[]> {
     try {
         const Vagasresposta = await fetch("/vagas/ocupadas");
 
-        // CORREÇÃO: faltava verificar se a resposta foi bem-sucedida.
+        
         if (!Vagasresposta.ok) {
             console.log("Erro HTTP:", Vagasresposta.status);
             return [];
@@ -111,15 +108,12 @@ async function criarcardsposicao(): Promise<VagaOcupada[]> {
 
         return listaOcupadas;
     } catch (erro) {
-        // CORREÇÃO: antes, se o servidor estivesse fora do ar, o erro ficava sem tratamento.
+   
         console.log("Erro na requisição:", erro);
         return [];
     }
 }
 
-// CORREÇÃO: removida a chamada solta "criarcardsposicao();" daqui.
-// A função Formata() (mais abaixo) já chama criarcardsposicao(), então a página
-// fazia o mesmo fetch duas vezes e montava os cards duas vezes.
 
 async function mostraInfor(numero: string | undefined) {
     if (!numero) {
@@ -132,8 +126,7 @@ async function mostraInfor(numero: string | undefined) {
 
         if (!dadosdoback.ok) {
             console.log("Erro HTTP:", dadosdoback.status);
-            // CORREÇÃO: sem isto, cardAberto ficava true para sempre e nenhuma vaga
-            // podia mais ser clicada depois de um erro.
+          
             cardAberto = false;
             return;
         }
@@ -141,17 +134,15 @@ async function mostraInfor(numero: string | undefined) {
         const resultado = await dadosdoback.json();
 
         mostraInforTela(resultado.informacoes);
-        // CORREÇÃO: removida a chamada calcularhoraeminutos(...) que ficava aqui,
-        // pois o retorno era descartado (mostraInforTela já calcula o horário).
+  
     } catch (erro) {
         console.log("Erro na requisição:", erro);
-        cardAberto = false; // CORREÇÃO: mesmo motivo acima.
+        cardAberto = false; 
     }
 }
 
 function calcularhoraeminutos(entrada: number, tempo: number) {
-    // "tempo" já vem em MILISSEGUNDOS (o cadastro converte horas/minutos antes de salvar),
-    // então somar direto na entrada está certo.
+   
     const saida = entrada + tempo;
     const data = new Date(saida);
 
@@ -163,9 +154,7 @@ function mostraInforTela(resultado: Cliente) {
 
     const card = document.createElement("div");
 
-    // CORREÇÃO: mousemove e mouseup agora ficam no document (e não no card).
-    // Antes, se o mouse saísse de cima do card (ou se soltasse o botão fora dele),
-    // estadoDeAcao ficava true e o card "grudava" no mouse.
+ 
     const aoArrastar = (event: MouseEvent) => {
         iniciarArraste(event, card);
     };
@@ -183,7 +172,7 @@ function mostraInforTela(resultado: Cliente) {
     titulo.textContent = resultado.nome;
 
     const saida = document.createElement("p");
-    saida.textContent = `Saída: ${horarioSaida}`; // CORREÇÃO: "Sainda" -> "Saída"
+    saida.textContent = `Saída: ${horarioSaida}`; 
 
     const telefone = document.createElement("p");
     telefone.textContent = `Telefone: ${resultado.telefone}`;
@@ -199,13 +188,12 @@ function mostraInforTela(resultado: Cliente) {
     fechar.classList.add("fechar");
 
     fechar.addEventListener("click", () => {
-        // CORREÇÃO: remove os listeners do document, senão cada card aberto
-        // deixaria listeners "esquecidos" na página (vazamento de memória).
+     
         document.removeEventListener("mousemove", aoArrastar);
         document.removeEventListener("mouseup", pararArraste);
         card.remove();
         cardAberto = false;
-        // CORREÇÃO: removida a variável "cardAtual", que nunca era lida.
+        
     });
 
     card.append(fechar, form);
@@ -215,7 +203,6 @@ function mostraInforTela(resultado: Cliente) {
     return card;
 }
 
-// button de click de ambas funcoes,pega a posicao inicial,inicia como true soma com o arraste
 
 let estadoDeAcao = false;
 
@@ -228,8 +215,6 @@ function iniciarArraste(event: MouseEvent, card: HTMLElement) {
         const mouseX = event.clientX;
         const mouseY = event.clientY;
 
-        // offsetleft e top dizem onde o card está
-        //offsetwidth e offsetHeight   dizem o tamanho dele.
 
         const valorcardX = card.offsetLeft + card.offsetWidth / 2;
         const valorcardY = card.offsetTop + card.offsetHeight / 2;
@@ -247,21 +232,20 @@ function pararArraste() {
 
 async function Formata() {
     const time = await criarcardsposicao();
-    // CORREÇÃO: constante movida para fora do loop (não precisa ser recriada a cada volta).
+    
     const LIMITE_PISCAR = 3 * 60 * 1000;
 
     function verificar() {
-        // CORREÇÃO: "contador" agora é local do for (antes era declarado fora sem necessidade).
+        
         for (let contador = 0; contador < time.length; contador++) {
-            // CORREÇÃO: "tempo" já está em milissegundos. O "* 60 * 1000" que existia aqui
-            // multiplicava o tempo por 60 mil, então o alerta de vaga vencida nunca disparava.
+           
             const saida = time[contador].entrada + time[contador].tempo;
             const resto = saida - Date.now();
             const cardvagaalert = document.querySelector<HTMLElement>(
                 `.cardCarro[data-numero="${time[contador].numero}"]`
             );
 
-            // CORREÇÃO: se o card não existir, antes dava erro em "(cardvagaalert as HTMLElement).style".
+           
             if (!cardvagaalert) continue;
 
             if (resto <= 0) {

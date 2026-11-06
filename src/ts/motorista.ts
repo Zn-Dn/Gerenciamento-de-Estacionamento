@@ -31,7 +31,7 @@ function formatarTelefone(telefone: string): string {
     const numeros = telefone.replace(/\D/g, "");
 
     if (numeros.length < 11) {
-        return "Valor não corresponde"; // CORREÇÃO: texto tinha erros de digitação
+        return "Valor não corresponde"; 
     }
 
     return numeros.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
@@ -175,7 +175,7 @@ async function deletaMotorista() {
 
         
         if (!resposta.ok) {
-            console.log("erro ao comunicar com o servidor"); // CORREÇÃO: erro de digitação
+            console.log("erro ao comunicar com o servidor"); 
             return;
         }
         limpar();
