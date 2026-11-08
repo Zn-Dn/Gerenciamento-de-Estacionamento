@@ -30,6 +30,8 @@ main {
 }
 
 .card-cliente {
+    display: flex;
+    flex-direction: column;
     background-color: var(--cor-asfalto);
     width: 300px;
     min-height: 300px;
@@ -40,7 +42,43 @@ main {
     right: 0;
     top: 200px;
 }
+.divMenu{
+    display: flex;
+    justify-content: space-between;
 
+}
+
+.fa-solid{
+    color: white;
+    font-size: 1.5rem;
+
+}
+
+.opcoesmenu{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+gap: 10px;
+
+}
+
+.opcoesmenu button{
+    border: none;
+    font-weight: 700;
+    font-size: 1.3rem;
+    width: 200px;
+ border-radius: 5px;}
+
+.deletamostorista{
+    background-color: #C0392B;
+    border: 3px solid white;
+   
+}
+
+.contantoCliente{
+    background-color: #2E7D4F;
+}
 .card-cliente .formulario {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -57,6 +95,7 @@ main {
     background-color: transparent;
     width: 2rem;
     height: 2rem;
+    font-size: 1.5rem;
     padding: 0;
     color: var(--cor-erro);
     border: none;
@@ -289,36 +328,4 @@ article:nth-child(2) strong {
 .fechar:focus-visible {
     outline: 3px solid var(--cor-faixa);
     outline-offset: 2px;
-}
-
-@media (max-width: 720px) {
-    .cards {
-        flex-wrap: wrap;
-        gap: 12px;
-        padding: 16px 16px 20px;
-    }
-
-    article {
-        min-width: 0;
-        flex: 1 1 8rem;
-    }
-
-    .posicao-carros {
-        grid-template-columns: repeat(5, auto);
-    }
-
-    .card-cliente {
-        width: 90%;
-    }
-
-    .opcoes {
-        flex-wrap: wrap;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .cardCarro.piscando {
-        animation: none;
-        outline-color: var(--cor-faixa);
-    }
 }

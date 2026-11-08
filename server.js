@@ -100,7 +100,7 @@ async function criarUsuario() {
 await criarUsuario();
 
 
-// hash falso para manter o tempo de resposta igual quando o usuário não existe
+
 const HASH_FALSO = bcrypt.hashSync('senha-falsa', 10);
 
 app.post('/login', async (req, res) => {
@@ -137,26 +137,26 @@ app.post('/login', async (req, res) => {
 });
 
 
-function verificarToken(req, res, next) {
-    const auth = req.headers.authorization;
+// function verificarToken(req, res, next) {
+//     const auth = req.headers.authorization;
 
-    if (!auth) {
-        return res.status(401).json({ mensagem: 'Token não fornecido' });
-    }
+//     if (!auth) {
+//         return res.status(401).json({ mensagem: 'Token não fornecido' });
+//     }
 
-    const [tipo, token] = auth.split(' ');
+//     const [tipo, token] = auth.split(' ');
 
-    if (tipo !== 'Bearer' || !token) {
-        return res.status(401).json({ mensagem: 'Formato de token inválido' });
-    }
+//     if (tipo !== 'Bearer' || !token) {
+//         return res.status(401).json({ mensagem: 'Formato de token inválido' });
+//     }
 
-    try {
-        req.usuario = jwt.verify(token, process.env.JWT_SECRET);
-        next();
-    } catch {
-        return res.status(401).json({ mensagem: 'Token inválido ou expirado' });
-    }
-}
+//     try {
+//         req.usuario = jwt.verify(token, process.env.JWT_SECRET);
+//         next();
+//     } catch {
+//         return res.status(401).json({ mensagem: 'Token inválido ou expirado' });
+//     }
+// }
 
 
 const TOTAL_VAGAS = 60;
@@ -376,6 +376,42 @@ app.get("/dadosCliente/:numero", (req, res) => {
 
 });
 
+const liberaVaga = db.transaction((numero) => {
+    const vaga = db
+        .prepare("SELECT cliente_id FROM vagas_ocupadas WHERE numero = ?")
+        .get(numero);
+
+    if (!vaga) {
+        return 0;
+    }
+
+    db.prepare("DELETE FROM vagas_ocupadas WHERE numero = ?").run(numero);
+    db.prepare("DELETE FROM CadastroCliente WHERE id = ?").run(vaga.cliente_id);
+
+    return 1;
+});
+
+app.delete("/vagas/:numero", (req, res) => {
+    try {
+        const numero = Number(req.params.numero);
+
+        if (!Number.isInteger(numero) || numero < 1 || numero > TOTAL_VAGAS) {
+            return res.status(400).json({ erro: "Número de vaga inválido" });
+        }
+
+        const apagou = liberaVaga(numero);
+
+        if (!apagou) {
+            return res.status(404).json({ erro: "Essa vaga não está ocupada" });
+        }
+
+        res.json({ status: true, mensagem: "Vaga liberada" });
+    } catch (erro) {
+        console.log("ERRO REAL ao liberar vaga:", erro.message);
+        res.status(500).json({ erro: "Erro ao liberar vaga" });
+    }
+});
+
 
 const LIMITE_AVISO = 5 * 60 * 1000;   // 5 minutos
 
@@ -414,6 +450,9 @@ async function verificarAvisos() {
         console.log('ERRO REAL ao verificar avisos:', erro.message);
     }
 }
+
+
+
 
 setInterval(verificarAvisos, 30 * 1000);
 

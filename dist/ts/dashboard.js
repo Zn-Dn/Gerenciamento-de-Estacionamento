@@ -1,130 +1,151 @@
-"use strict";
-let elementoVagasDisponiveis = document.querySelector(".vagas-disponiveis strong");
-let elementoVagasOcupadas = document.querySelector(".vagas-ocupadas strong");
-let elementoVagasTotais = document.querySelector(".vagas-totais strong");
+import { buscarDadosClientePorVaga, listarVagasOcupadas } from "./api.js";
+import { VALOR_HORA } from "./constants.js";
+import { calcularHoraSaidaEmMs, calcularTempoRestante, calcularValor, formatarHora, formatarMoeda, calcularExcedenteMs, } from "./utils.js";
+import { criarOpcoes } from "./mostrarOpcoes.js";
+const elementoVagasDisponiveis = document.querySelector(".vagas-disponiveis strong");
+const elementoVagasOcupadas = document.querySelector(".vagas-ocupadas strong");
+const elementoVagasTotais = document.querySelector(".vagas-totais strong");
 const buttonCadastra = document.querySelector(".cadastra");
 const buscar = document.querySelector("#buscar");
-let mostra = document.createElement("button");
+const Focus = document.querySelector(".focus");
+const Cards = document.querySelector(".cards");
+const Opcoes = document.querySelector(".opcoes");
+const mostra = document.createElement("button");
 mostra.innerHTML = `<i class="fa-solid fa-arrows-to-dot"></i>`;
 mostra.classList.add("mostra");
-let body = document.querySelector("body")?.appendChild(mostra);
-mostra?.addEventListener("click", () => {
+document.body.appendChild(mostra);
+mostra.addEventListener("click", () => {
     mostra.style.display = "none";
     Cards?.classList.remove("escondido");
     Opcoes?.classList.remove("escondido");
 });
-let Focus = document.querySelector(".focus");
-let Cards = document.querySelector(".cards");
-let Opcoes = document.querySelector(".opcoes");
 Focus?.addEventListener("click", () => {
     mostra.style.display = "flex";
-    Cards?.classList.toggle("escondido");
-    Opcoes?.classList.toggle("escondido");
+    Cards?.classList.add("escondido");
+    Opcoes?.classList.add("escondido");
 });
-let vagasTotais = 60;
-let vagasOcupadas = 0;
-let vagasDisponiveis = vagasTotais - vagasOcupadas;
+const vagasTotais = 60;
+const vagasOcupadas = 0;
+const vagasDisponiveis = vagasTotais - vagasOcupadas;
 elementoVagasDisponiveis.textContent = String(vagasDisponiveis);
 elementoVagasOcupadas.textContent = String(vagasOcupadas);
 elementoVagasTotais.textContent = String(vagasTotais);
-// estuda para melhor compreecao
 let cardAberto = false;
 async function criarcardsposicao() {
     const posicaoVagas = document.querySelector(".posicao-carros");
     if (!posicaoVagas)
-        return;
-    const Vagasresposta = await fetch("/vagas/ocupadas");
-    const verificar = await Vagasresposta.json();
-    const ocupadas = new Set(verificar.ocupadas.map((valor) => valor.numero));
-    elementoVagasOcupadas.textContent = String(ocupadas.size);
-    elementoVagasDisponiveis.textContent = String(vagasTotais - ocupadas.size);
-    posicaoVagas.innerHTML = "";
-    const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    for (let i = 1; i <= vagasTotais; i++) {
-        const grupo = Math.floor((i - 1) / 10);
-        const letra = letras[grupo];
-        const cardPosicao = document.createElement("div");
-        cardPosicao.classList.add("cardCarro");
-        cardPosicao.innerText = `${letra}${i}`;
-        if (ocupadas.has(i)) {
-            cardPosicao.style.backgroundColor = "#22C55E";
-        }
-        posicaoVagas.appendChild(cardPosicao);
-        cardPosicao.dataset.numero = String(i);
-        cardPosicao.addEventListener("click", () => {
-            const numero = cardPosicao.dataset.numero;
-            if (cardAberto) {
-                return;
+        return [];
+    try {
+        const listaOcupadas = await listarVagasOcupadas();
+        const ocupadas = new Set(listaOcupadas.map((valor) => Number(valor.numero)));
+        elementoVagasOcupadas.textContent = String(ocupadas.size);
+        elementoVagasDisponiveis.textContent = String(vagasTotais - ocupadas.size);
+        posicaoVagas.innerHTML = "";
+        const letras = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        for (let i = 1; i <= vagasTotais; i++) {
+            const grupo = Math.floor((i - 1) / 10);
+            const letra = letras[grupo];
+            const cardPosicao = document.createElement("div");
+            cardPosicao.classList.add("cardCarro");
+            cardPosicao.innerText = `${letra}${i}`;
+            cardPosicao.dataset.numero = String(i);
+            if (ocupadas.has(i)) {
+                cardPosicao.style.backgroundColor = "#22C55E";
             }
-            else {
+            cardPosicao.addEventListener("click", () => {
+                const numero = Number(cardPosicao.dataset.numero);
+                if (cardAberto) {
+                    return;
+                }
                 cardAberto = true;
                 mostraInfor(numero);
-            }
-        });
-    }
-    return verificar.ocupadas;
-}
-criarcardsposicao();
-async function mostraInfor(numero) {
-    if (!numero)
-        return;
-    try {
-        const dadosdoback = await fetch(`/dadosCliente/${numero}`);
-        if (!dadosdoback.ok) {
-            console.log("Erro HTTP:", dadosdoback.status);
-            return;
+            });
+            posicaoVagas.appendChild(cardPosicao);
         }
-        const resultado = await dadosdoback.json();
-        mostraInforTela(resultado.informacoes);
-        calcularhoraeminutos(resultado.informacoes.entrada, resultado.informacoes.tempo);
+        return listaOcupadas;
     }
     catch (erro) {
-        console.log("Erro na requisição:", erro);
+        console.log("Erro na requisicao:", erro);
+        posicaoVagas.innerHTML = "";
+        return [];
     }
 }
-let cardAtual = true;
-function calcularhoraeminutos(entrada, tempo) {
-    let sainda = entrada + tempo;
-    let tempo1 = new Date(sainda);
-    let horario = tempo1.toLocaleTimeString();
-    return horario;
+async function mostraInfor(numero) {
+    if (!numero) {
+        cardAberto = false;
+        return;
+    }
+    try {
+        const dadosDoBack = await buscarDadosClientePorVaga(numero);
+        mostraInforTela(dadosDoBack, numero); // ← MUDOU: passa o número
+    }
+    catch (erro) {
+        console.log("Erro na requisicao:", erro);
+        cardAberto = false;
+    }
 }
-function mostraInforTela(resultado) {
-    const horarioSaida = calcularhoraeminutos(resultado.entrada, resultado.tempo);
+function mostraInforTela(resultado, numero) {
+    const saidaMs = calcularHoraSaidaEmMs(resultado.entrada, resultado.tempo);
+    const horarioSaida = formatarHora(saidaMs);
+    const restanteMs = calcularTempoRestante(Date.now(), saidaMs);
     const card = document.createElement("div");
-    card.addEventListener("mousedown", iniciar);
-    card.addEventListener("mousemove", (event) => {
+    const aoArrastar = (event) => {
         iniciarArraste(event, card);
-    });
-    card.addEventListener("mouseup", pararArraste);
+    };
+    card.addEventListener("mousedown", iniciar);
+    document.addEventListener("mousemove", aoArrastar);
+    document.addEventListener("mouseup", pararArraste);
     card.classList.add("card-cliente");
     const form = document.createElement("form");
     form.classList.add("formulario");
     const titulo = document.createElement("h3");
     titulo.classList.add("titulo");
     titulo.textContent = resultado.nome;
-    const sainda = document.createElement("p");
-    sainda.textContent = `Sainda: ${horarioSaida}`;
+    const saida = document.createElement("p");
+    saida.textContent = `Saida: ${horarioSaida}`;
     const telefone = document.createElement("p");
     telefone.textContent = `Telefone: ${resultado.telefone}`;
     const modelo = document.createElement("p");
     modelo.textContent = `Modelo: ${resultado.modelo}`;
     const placa = document.createElement("p");
     placa.textContent = `Placa: ${resultado.placa}`;
+    const valor = document.createElement("p");
+    valor.textContent = `Valor: ${formatarMoeda(calcularValor(resultado.tempo, VALOR_HORA))}`;
+    const divmenu = document.createElement("div");
+    divmenu.classList.add("divMenu");
     const fechar = document.createElement("button");
     fechar.textContent = "X";
     fechar.classList.add("fechar");
+    const opcoes = document.createElement("i");
+    opcoes.classList.add("fa-solid", "fa-ellipsis-vertical");
+    let menu = null; // ← MUDOU: guarda o menu aberto
+    opcoes.addEventListener("click", () => {
+        if (menu) {
+            menu.remove();
+            menu = null;
+            return;
+        }
+        menu = criarOpcoes(numero);
+        card.append(menu);
+    });
     fechar.addEventListener("click", () => {
+        document.removeEventListener("mousemove", aoArrastar);
+        document.removeEventListener("mouseup", pararArraste);
         card.remove();
         cardAberto = false;
-        cardAtual = true;
     });
-    card.append(fechar, form);
-    form.append(titulo, sainda, telefone, modelo, placa);
+    divmenu.append(fechar, opcoes);
+    card.append(divmenu, form);
+    form.append(titulo, saida, telefone, modelo, placa, valor);
     document.querySelector("main").appendChild(card);
+    if (restanteMs < 0) {
+        const excedenteMs = calcularExcedenteMs(restanteMs);
+        const adicional = document.createElement("p");
+        adicional.textContent = `Adicional: ${formatarMoeda(calcularValor(excedenteMs, VALOR_HORA))}`;
+        form.append(adicional);
+    }
     return card;
 }
-// button de click de ambas funcoes,pega a posicao inicial,inicia como true soma com o arraste
 let estadoDeAcao = false;
 function iniciar() {
     estadoDeAcao = true;
@@ -133,12 +154,8 @@ function iniciarArraste(event, card) {
     if (estadoDeAcao) {
         const mouseX = event.clientX;
         const mouseY = event.clientY;
-        // offsetleft e top dizem onde o card está
-        //offsetwidth e offsetHeight   dizem o tamanho dele.
         const valorcardX = card.offsetLeft + card.offsetWidth / 2;
-        ;
         const valorcardY = card.offsetTop + card.offsetHeight / 2;
-        ;
         const distanciaX = mouseX - valorcardX;
         const distanciaY = mouseY - valorcardY;
         card.style.transform = `translate(${distanciaX}px, ${distanciaY}px)`;
@@ -148,20 +165,21 @@ function pararArraste() {
     estadoDeAcao = false;
 }
 async function Formata() {
-    let contador = 0;
-    let time = await criarcardsposicao();
+    const time = await criarcardsposicao();
+    const LIMITE_PISCAR = 3 * 60 * 1000;
     function verificar() {
-        for (contador = 0; contador < time.length; contador++) {
-            let sainda = time[contador].entrada + time[contador].tempo * 60 * 1000;
-            let resto = sainda - Date.now();
-            const LIMITE_PISCAR = 3 * 60 * 1000;
-            let cardvagaalert = document.querySelector(`.cardCarro[data-numero="${time[contador].numero}"]`);
+        for (let contador = 0; contador < time.length; contador++) {
+            const saida = calcularHoraSaidaEmMs(time[contador].entrada, time[contador].tempo);
+            const resto = calcularTempoRestante(Date.now(), saida);
+            const cardvagaalert = document.querySelector(`.cardCarro[data-numero="${time[contador].numero}"]`);
+            if (!cardvagaalert)
+                continue;
             if (resto <= 0) {
-                cardvagaalert?.classList.remove("piscando");
+                cardvagaalert.classList.remove("piscando");
                 cardvagaalert.style.backgroundColor = "red";
             }
             else if (resto < LIMITE_PISCAR) {
-                cardvagaalert?.classList.add("piscando");
+                cardvagaalert.classList.add("piscando");
             }
         }
     }
@@ -169,17 +187,6 @@ async function Formata() {
     setInterval(verificar, 1000);
 }
 Formata();
-async function avisarCliente(numero) {
-    const resposta = await fetch(`/avisar/${numero}`, {
-        method: "POST"
-    });
-    const dados = await resposta.json();
-    if (!resposta.ok) {
-        alert(dados.erro);
-        return;
-    }
-    window.open(dados.link, "_blank");
-}
 buttonCadastra?.addEventListener("click", () => {
     window.location.href = "/cadastro.html";
 });
