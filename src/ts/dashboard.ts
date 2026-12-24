@@ -9,6 +9,8 @@ import {
   calcularExcedenteMs,
 } from "./utils.js";
 import { criarOpcoes } from "./mostrarOpcoes.js";
+
+
 import type { Cliente, VagaOcupada } from "./types.js";
 
 const elementoVagasDisponiveis = document.querySelector(
@@ -119,7 +121,7 @@ async function mostraInfor(numero: number) {
   }
 }
 
-function mostraInforTela(resultado: Cliente, numero: number) { // ← MUDOU: recebe o número
+function mostraInforTela(resultado: Cliente, numero: number) { 
   const saidaMs = calcularHoraSaidaEmMs(resultado.entrada, resultado.tempo);
   const horarioSaida = formatarHora(saidaMs);
   const restanteMs = calcularTempoRestante(Date.now(), saidaMs);
@@ -167,18 +169,18 @@ function mostraInforTela(resultado: Cliente, numero: number) { // ← MUDOU: rec
   const opcoes = document.createElement("i");
   opcoes.classList.add("fa-solid", "fa-ellipsis-vertical");
 
-  let menu: HTMLElement | null = null; // ← MUDOU: guarda o menu aberto
+  let menu: HTMLElement | null = null; 
 
-  opcoes.addEventListener("click", () => { // ← MUDOU: abre e fecha o menu
-    if (menu) {
-      menu.remove();
-      menu = null;
-      return;
-    }
+  opcoes.addEventListener("click", () => {
+  if (menu) {
+    menu.remove();
+    menu = null;
+    return;
+  }
 
-    menu = criarOpcoes(numero);
-    card.append(menu);
-  });
+  menu = criarOpcoes(numero, resultado.telefone);
+  card.append(menu);
+});
 
   fechar.addEventListener("click", () => {
     document.removeEventListener("mousemove", aoArrastar);
