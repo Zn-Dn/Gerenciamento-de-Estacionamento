@@ -14,3 +14,7 @@ router.delete("/deletamotorista/:nomedomotorista", deletarMotorista);
 router.get("/dadosCliente/:numero", dadosCliente);
 
 export default router;
+
+
+
+// Lucas Ferreira

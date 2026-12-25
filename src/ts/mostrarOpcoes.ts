@@ -1,4 +1,4 @@
-import { removerMotorista } from "../removermotorista.js";
+import { removerMotorista } from "./removermotorista.js";
 import { EntrarEmContanto } from "./entraEmContanto.js";
 
 export function criarOpcoes(numero: number, telefone: string): HTMLElement {

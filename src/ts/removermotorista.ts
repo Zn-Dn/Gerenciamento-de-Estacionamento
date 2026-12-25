@@ -1,4 +1,4 @@
-import { deletarMotoristaPorVaga } from "./ts/api.js";
+import { deletarMotoristaPorVaga } from "./api.js";
 
 export async function removerMotorista(numero: number): Promise<boolean> {
   try {

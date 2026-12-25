@@ -11,7 +11,7 @@ import {
 import { TOTAL_VAGAS } from "../config/estacionamento.js";
 
 export async function cadastrarCliente(dados) {
-    const { nome, cpf, telefone, tempo, placa, modelo, cor } = dados;
+    const { nome, cpf, telefone, duracao, placa, modelo, cor } = dados;
     const tx = await connection.getConnection();
 
     try {
@@ -21,7 +21,7 @@ export async function cadastrarCliente(dados) {
             nome,
             cpf,
             telefone,
-            tempo,
+            duracao,
             placa,
             modelo,
             cor,
@@ -59,7 +59,7 @@ export async function removerMotorista(nome) {
     try {
         await tx.beginTransaction();
         await removerVagasDoCliente(tx, nome);
-        const resultado = await removerClientePorNome(tx, nome);
+        const resultado = await removerClientePorNome(tx,nome);
         await tx.commit();
 
         return resultado;

@@ -1,4 +1,4 @@
-import connection from "../database/sqlite.js";
+import connection from "../config/database.js";
 import {
     buscarClienteDaVaga,
     listarVagasOcupadas,
@@ -6,26 +6,34 @@ import {
     removerVaga
 } from "../repositories/vagas.repository.js";
 import { TOTAL_VAGAS } from "../config/estacionamento.js";
+export async function liberarVaga(numero) {
+    const tx = await connection.getConnection();
 
-const liberaVaga = connection.transaction((numero) => {
-    const vaga = buscarClienteDaVaga(numero);
+    try {
+        await tx.beginTransaction();
 
-    if (!vaga) {
-        return 0;
+        const vaga = await buscarClienteDaVaga(tx, numero);
+
+        if (!vaga) {
+            await tx.rollback();
+            return 0;
+        }
+
+        await removerVaga(tx, numero);
+        await removerClientePorId(tx, vaga.cliente_id);
+
+        await tx.commit();
+        return 1;
+    } catch (erro) {
+        await tx.rollback();
+        throw erro;
+    } finally {
+        tx.release();
     }
-
-    removerVaga(numero);
-    removerClientePorId(vaga.cliente_id);
-
-    return 1;
-});
+}
 
 export function obterVagasOcupadas() {
     return listarVagasOcupadas();
-}
-
-export function liberarVaga(numero) {
-    return liberaVaga(numero);
 }
 
 export function numeroDeVagaValido(numero) {

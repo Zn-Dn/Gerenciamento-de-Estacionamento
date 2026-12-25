@@ -4,9 +4,13 @@ export async function login(req, res) {
     try {
         const { email, senha } = req.body;
 
+ console.log("E-mail recebido:", email);
+
         if (!email || !senha) {
             return res.status(400).json({ erro: "Email e senha são obrigatórios" });
         }
+       
+
 
         const token = await autenticar(email, senha);
 

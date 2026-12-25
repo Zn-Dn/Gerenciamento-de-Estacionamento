@@ -45,7 +45,7 @@ export async function login(payload: LoginPayload): Promise<LoginResposta> {
       (dados as { erro?: string }).erro ?? "Erro ao tentar entrar."
     );
   }
-
+console.log("login.js carregado na api");
   return dados as LoginResposta;
 }
 
@@ -95,7 +95,8 @@ export async function buscarDadosClientePorVaga(numero: number): Promise<Cliente
 }
 
 export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBuscado> {
-  const resposta = await fetch(`/encontraMotorista?nomeDoCliente=${encodeURIComponent(nome)}`);
+  const resposta = await fetch(`/encontraMotorista?nomeDoCliente=${encodeURIComponent(nome)}`
+);
 
   if (!resposta.ok) {
     throw criarErroHttp(resposta.status, "Erro ao buscar motorista.");

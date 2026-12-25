@@ -12,7 +12,7 @@ export async function listarAvisosPendentes() {
     return rows;
 }
 
-export async function marcarAvisoEnviado(id) {
+export async function marcarAvisoEnviado(id:number) {
     const [result] = await connection.execute(
         "UPDATE CadastroCliente SET avisado = 1 WHERE id = ?",
         [id]

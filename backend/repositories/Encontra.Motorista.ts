@@ -1,5 +1,5 @@
 
-import connection from "../database/connection.js"
+import connection from "../config/database.js"
 
 
 export async function EncontraMotorista(nome: string){

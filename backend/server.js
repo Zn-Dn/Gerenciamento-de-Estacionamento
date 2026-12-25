@@ -9,7 +9,7 @@ import { verificarAvisos } from "./services/avisos.service.js";
 const app = express();
 
 configurarMiddlewares(app);
-
+app.use("/dist/frontend", express.static("dist/frontend"));
 app.use(authRoutes);
 app.use(clientesRoutes);
 app.use(vagasRoutes);

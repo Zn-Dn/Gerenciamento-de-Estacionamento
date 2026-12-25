@@ -7,16 +7,21 @@ import {
 
 export async function cadastrar(req, res) {
     try {
-        const { nome, cpf, telefone, tempo, placa, modelo, cor } = req.body;
+        const { nome, cpf, telefone, duracao, placa, modelo, cor } = req.body;
 
-        if (!nome || !cpf || !telefone || !tempo || !placa || !modelo || !cor) {
+console.log(req.body);
+
+        if (!nome || !cpf || !telefone || !duracao || !placa || !modelo || !cor) {
             return res.status(400).json({ erro: "Todos os campos são obrigatórios" });
         }
 
-        const vaga = await cadastrarCliente({ nome, cpf, telefone, tempo, placa, modelo, cor });
+        const vaga = await cadastrarCliente({ nome, cpf, telefone, duracao, placa, modelo, cor });
         res.json({ mensagem: "Cadastro realizado com sucesso", status: true, vaga });
+
+
+        
     } catch (erro) {
-        console.log("ERRO REAL no cadastro:", erro.message);
+        console.error("ERRO REAL no cadastro:", erro);
 
         if (erro.message === "LOTADO") {
             return res.status(409).json({ erro: "Estacionamento lotado" });
@@ -63,14 +68,18 @@ export async function encontrarMotorista(req, res) {
 export async function deletarMotorista(req, res) {
     try {
         const nome = req.params.nomedomotorista.trim();
+        console.log("Nome recebido:", JSON.stringify(nome));
         const resultado = await removerMotorista(nome);
 
+        
+        
         if (resultado.affectedRows === 0) {
             return res.status(404).json({ erro: "Motorista não encontrado" });
         }
 
         res.json({ status: true, mensagem: "Motorista removido" });
-    } catch (erro) {
+    }
+     catch (erro) {
         console.log("ERRO REAL ao deletar:", erro.message);
         res.status(500).json({ erro: "Erro ao deletar motorista" });
     }
@@ -79,7 +88,7 @@ export async function deletarMotorista(req, res) {
 export async function dadosCliente(req, res) {
     try {
         const numero = req.params.numero;
-
+console.log("dados recebido" + numero)
         if (!numero) {
             return res.status(400).json({ mensagem: "Valor não existe" });
         }
