@@ -264,9 +264,9 @@ async function Formata() {
 Formata();
 
 buttonCadastra?.addEventListener("click", () => {
-  window.location.href = "/cadastro.html";
+  window.location.href = "/html/cadastro.html";
 });
 
 buscar?.addEventListener("click", () => {
-  window.location.href = "/motorista.html";
+  window.location.href = "/html/motorista.html";
 });

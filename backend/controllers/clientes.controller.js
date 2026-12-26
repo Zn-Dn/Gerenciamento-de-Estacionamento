@@ -7,7 +7,7 @@ import {
 
 export async function cadastrar(req, res) {
     try {
-        const { nome, cpf, telefone, duracao, placa, modelo, cor } = req.body;
+      const { nome, cpf, telefone, tempo: duracao, placa, modelo, cor } = req.body;
 
 console.log(req.body);
 

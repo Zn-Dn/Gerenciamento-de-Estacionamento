@@ -94,9 +94,9 @@ function mostrarSucesso() {
     }, 2000);
 }
 document.querySelector("#button-left")?.addEventListener("click", () => {
-    window.location.href = "/dashboard.html";
+    window.location.href = "/html/dashboard.html";
 });
 document.querySelector("#button-right")?.addEventListener("click", () => {
-    window.location.href = "/motorista.html";
+    window.location.href = "/html/motorista.html";
 });
 atualizarValorTotal();

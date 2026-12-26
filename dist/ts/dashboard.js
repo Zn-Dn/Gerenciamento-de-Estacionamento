@@ -118,14 +118,14 @@ function mostraInforTela(resultado, numero) {
     fechar.classList.add("fechar");
     const opcoes = document.createElement("i");
     opcoes.classList.add("fa-solid", "fa-ellipsis-vertical");
-    let menu = null; // ← MUDOU: guarda o menu aberto
+    let menu = null;
     opcoes.addEventListener("click", () => {
         if (menu) {
             menu.remove();
             menu = null;
             return;
         }
-        menu = criarOpcoes(numero);
+        menu = criarOpcoes(numero, resultado.telefone);
         card.append(menu);
     });
     fechar.addEventListener("click", () => {
@@ -188,8 +188,8 @@ async function Formata() {
 }
 Formata();
 buttonCadastra?.addEventListener("click", () => {
-    window.location.href = "/cadastro.html";
+    window.location.href = "/html/cadastro.html";
 });
 buscar?.addEventListener("click", () => {
-    window.location.href = "/motorista.html";
+    window.location.href = "/html/motorista.html";
 });

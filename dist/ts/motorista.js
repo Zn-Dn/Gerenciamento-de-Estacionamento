@@ -142,5 +142,5 @@ buttonBuscar?.addEventListener("click", async () => {
     }
 });
 document.querySelector("#button-left")?.addEventListener("click", () => {
-    window.location.href = "/cadastro.html";
+    window.location.href = "/html/cadastro.html";
 });
