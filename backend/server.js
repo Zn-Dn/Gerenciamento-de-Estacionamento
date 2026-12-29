@@ -15,7 +15,7 @@ app.use(authRoutes);
 app.use(clientesRoutes);
 app.use(vagasRoutes);
 
-setInterval(verificarAvisos, 30 * 1000);
+setInterval(verificarAvisos, 60 * 60 * 1000);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {

@@ -13,7 +13,7 @@
         "forceConsistentCasingInFileNames": true
     },
 
-    "include": ["backend/**/*.ts", "backend/**/*.js"],
+    "include": ["backend/**/*.ts", "backend/**/*.js", "backend/repositories/login.repositoryts"],
     "exclude": ["node_modules"]
 }
 

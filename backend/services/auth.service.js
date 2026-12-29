@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import {loginFuncionario} from "../repositories/login.reposito.js"
+import {loginFuncionario} from "../repositories/login.repository.js"
 export async function autenticar(email, senha) {
 
 
