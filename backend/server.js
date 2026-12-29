@@ -16,7 +16,7 @@ app.use(clientesRoutes);
 app.use(vagasRoutes);
 
 setInterval(verificarAvisos, 60 * 60 * 1000);
-
+app.use(express.static(path.join(__dirname, 'public', 'html')));
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
@@ -27,4 +27,4 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Aponta direto para a subpasta onde está o index.html
-app.use(express.static(path.join(__dirname, 'public', 'html')));
+
