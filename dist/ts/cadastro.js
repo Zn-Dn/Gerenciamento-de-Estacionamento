@@ -1,79 +1,87 @@
-"use strict";
-let nomeInput = document.querySelector("#nome");
-let cpfInput = document.querySelector("#cpf");
-let telefoneInput = document.querySelector("#telefone");
-let tempoInput = document.querySelector("#tempo");
-let select = document.querySelector("#escolharTempo select");
-let placa = document.querySelector("#placa");
-let modelo = document.querySelector("#modelo");
-let cor = document.querySelector("#cor");
-let button = document.querySelector("#buttoncadastro");
-const elementos = {
-    nomeInput,
-    cpfInput,
-    telefoneInput,
-    tempoInput,
-    select,
-    placa,
-    modelo,
-    cor,
-    button
-};
-for (const [nome, el] of Object.entries(elementos)) {
-    if (!el) {
-        throw new Error(`Elemento "${nome}" não encontrado no HTML.`);
+import { cadastrarCliente, ehErroHttp } from "./api.js";
+import { VALOR_HORA } from "./constants.js";
+import { calcularValor, formatarMoeda, paraMilissegundos } from "./utils.js";
+function obterElemento(seletor) {
+    const elemento = document.querySelector(seletor);
+    if (!elemento) {
+        throw new Error(`Elemento não encontrado no HTML: ${seletor}`);
     }
+    return elemento;
 }
-function ParaMinutos(numero, uni) {
-    return uni === "horas" ? numero * 3600000 : numero * 60000;
-}
-button?.addEventListener("click", async () => {
+const nomeInput = obterElemento("#nome");
+const cpfInput = obterElemento("#cpf");
+const telefoneInput = obterElemento("#telefone");
+const tempoInput = obterElemento("#tempo");
+const select = obterElemento("#escolharTempo select");
+const placaInput = obterElemento("#placa");
+const modeloInput = obterElemento("#modelo");
+const corInput = obterElemento("#cor");
+const valorTotalElemento = obterElemento("#valor-total");
+const button = obterElemento("#buttoncadastro");
+// -----------
+function atualizarValorTotal() {
     const numero = Number(tempoInput.value);
-    if (!numero || numero <= 0) {
+    const unidade = select.value;
+    if (!Number.isFinite(numero) || numero <= 0 || (unidade !== "minutos" && unidade !== "horas")) {
+        valorTotalElemento.textContent = formatarMoeda(0);
+        return;
+    }
+    const tempoEmMilissegundos = paraMilissegundos(numero, unidade);
+    const valorTotal = calcularValor(tempoEmMilissegundos, VALOR_HORA);
+    valorTotalElemento.textContent = formatarMoeda(valorTotal);
+}
+tempoInput.addEventListener("input", atualizarValorTotal);
+select.addEventListener("change", atualizarValorTotal);
+button.addEventListener("click", async () => {
+    const numero = Number(tempoInput.value);
+    if (!Number.isFinite(numero) || numero <= 0) {
         alert("Digite um valor valido");
         return;
     }
-    const TempoEmMilisegundos = ParaMinutos(numero, select.value);
-    let respostadoCadastro;
-    button.disabled = true;
-    try {
-        let cadastro = await fetch("/Cadastro", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                nome: nomeInput.value.trim(),
-                cpf: cpfInput.value.trim(),
-                telefone: telefoneInput.value.trim(),
-                tempo: TempoEmMilisegundos,
-                placa: placa.value.trim(),
-                modelo: modelo.value.trim(),
-                cor: cor.value.trim()
-            })
-        });
-        respostadoCadastro = await cadastro.json();
-        if (!cadastro.ok) {
-            alert(respostadoCadastro.erro);
-            return;
-        }
-        console.log(respostadoCadastro);
-        mostrarSucesso();
-    }
-    catch (erro) {
-        console.log("Erro ao se conectar ao servidor", erro);
-        alert("Não foi possível conectar ao servidor");
+    const unidade = select.value;
+    if (unidade !== "minutos" && unidade !== "horas") {
+        alert("Unidade de tempo inválida.");
         return;
     }
-    finally {
-        button.disabled = false;
+    const tempoEmMilissegundos = paraMilissegundos(numero, unidade);
+    button.disabled = true;
+    try {
+        const payload = {
+            nome: nomeInput.value.trim(),
+            cpf: cpfInput.value.trim(),
+            telefone: telefoneInput.value.trim(),
+            tempo: tempoEmMilissegundos,
+            placa: placaInput.value.trim(),
+            modelo: modeloInput.value.trim(),
+            cor: corInput.value.trim(),
+        };
+        const resposta = await cadastrarCliente(payload);
+        console.log(resposta);
+        mostrarSucesso();
         nomeInput.value = "";
         cpfInput.value = "";
         telefoneInput.value = "";
         tempoInput.value = "";
-        placa.value = "";
-        modelo.value = "";
-        cor.value = "";
+        placaInput.value = "";
+        modeloInput.value = "";
+        corInput.value = "";
+        atualizarValorTotal();
+    }
+    catch (erro) {
+        if (erro instanceof TypeError) {
+            console.log("Erro ao se conectar ao servidor", erro);
+            alert("Não foi possível conectar ao servidor");
+            return;
+        }
+        if (ehErroHttp(erro)) {
+            alert(erro.message);
+            return;
+        }
+        console.log("Erro inesperado no cadastro", erro);
+        alert("Não foi possível realizar o cadastro");
+    }
+    finally {
+        button.disabled = false;
     }
 });
 function mostrarSucesso() {
@@ -85,9 +93,10 @@ function mostrarSucesso() {
         card.remove();
     }, 2000);
 }
-let voltaparadashboard = document.querySelector("#button-left")?.addEventListener("click", () => {
-    window.location.href = "/dashboard.html";
+document.querySelector("#button-left")?.addEventListener("click", () => {
+    window.location.href = "/html/dashboard.html";
 });
-let irparabuscar = document.querySelector("#button-right")?.addEventListener("click", () => {
-    window.location.href = "/motorista.html";
+document.querySelector("#button-right")?.addEventListener("click", () => {
+    window.location.href = "/html/motorista.html";
 });
+atualizarValorTotal();

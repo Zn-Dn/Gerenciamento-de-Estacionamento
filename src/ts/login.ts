@@ -1,57 +1,77 @@
+import { ehErroHttp, login } from "./api.js";
+
 const senha = document.querySelector<HTMLInputElement>("#senha");
 const email = document.querySelector<HTMLInputElement>("#email");
 const entra = document.querySelector<HTMLButtonElement>(".entrar");
+const formulario = document.querySelector<HTMLFormElement>("#form-login");
+const mensagem = document.querySelector<HTMLParagraphElement>("#mensagem-login");
 
-if (!senha || !email || !entra) {
-    throw new Error("Elemento de login não encontrado no HTML.");
+if (!senha || !email || !entra || !formulario || !mensagem) {
+  throw new Error("Elemento do formulário de login não encontrado no HTML.");
 }
 
 const estruturaEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-entra.addEventListener("click", async () => {
-    if (!senha.value.trim() || !email.value.trim()) {
-        alert("Preencha email e senha.");
-        return;
+function mostrarMensagem(elemento: HTMLParagraphElement, texto: string, tipo: "erro" | "sucesso"): void {
+  elemento.textContent = texto;
+  elemento.dataset.tipo = tipo;
+  elemento.hidden = !texto;
+}
+
+formulario.addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  mostrarMensagem(mensagem, "", "erro");
+
+  if (!senha.value.trim() || !email.value.trim()) {
+    mostrarMensagem(mensagem, "Preencha email e senha.", "erro");
+    return;
+  }
+
+  if (!estruturaEmail.test(email.value.trim())) {
+    mostrarMensagem(mensagem, "Email em formato inválido.", "erro");
+    return;
+  }
+
+  entra.disabled = true;
+  let redirecionando = false;
+
+  try {
+    const respostaLogin = await login({
+      email: email.value.trim(),
+      senha: senha.value,
+    });
+console.log("login.js carregado na login");
+    if (!respostaLogin.status) {
+      mostrarMensagem(mensagem, respostaLogin.erro ?? "Email ou senha incorretos.", "erro");
+      return;
     }
 
-    if (!estruturaEmail.test(email.value.trim())) {
-        alert("Email em formato inválido.");
-        return;
+    mostrarMensagem(mensagem, respostaLogin.mensagem ?? "Login realizado com sucesso.", "sucesso");
+    redirecionando = true;
+    window.setTimeout(() => {
+      window.location.href = "/html/dashboard.html";
+    }, 1000);
+  } catch (erro) {
+    if (erro instanceof TypeError) {
+      console.log("Erro ao se conectar ao servidor", erro);
+      mostrarMensagem(mensagem, "Não foi possível conectar ao servidor.", "erro");
+      return;
     }
 
-    entra.disabled = true;
-    try {
-       const respostaLogin = await fetch("/login", {
-    method: "POST",
-    headers: {
-        "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-        email: email.value.trim(),
-        senha: senha.value
-    })
-});
-
-        let resultado: { status?: boolean; erro?: string };
-        try {
-            resultado = await respostaLogin.json();
-           
-        } catch {
-            alert("Resposta inesperada do servidor.");
-            return;
-        }
-
-        if (!respostaLogin.ok || !resultado.status) {
-            alert(resultado.erro ?? "Email ou senha incorretos.");
-            return;
-        }
-
-        window.location.href = "/dashboard.html";
-    } catch (erro) {
-        console.log("Erro ao se conectar ao servidor", erro);
-        alert("Não foi possível conectar ao servidor.");
-        
-    } finally {
-        entra.disabled = false;
+    if (ehErroHttp(erro)) {
+      if (erro.status === 401) {
+        mostrarMensagem(mensagem, "Email ou senha incorretos.", "erro");
+      } else {
+        mostrarMensagem(mensagem, erro.message, "erro");
+      }
+      return;
     }
+
+    console.log("Erro inesperado ao entrar", erro);
+    mostrarMensagem(mensagem, "Não foi possível concluir a operação.", "erro");
+  } finally {
+    if (!redirecionando) {
+      entra.disabled = false;
+    }
+  }
 });

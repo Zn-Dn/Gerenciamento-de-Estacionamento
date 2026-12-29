@@ -1,31 +1,20 @@
-"use strict";
+let adicionalIniciado = false;
+let inicioAdicionalMs = null;
+import { buscarMotoristaPorNome, deletarMotorista, ehErroHttp, } from "./api.js";
+import { calcularHoraSaidaEmMs, calcularTempoRestante, formatarContador, formatarHora, formatarTelefone, formatarTempo, } from "./utils.js";
 const InputPesquisa = document.querySelector("#pesquisa input");
 const Nome = document.querySelector("#nome");
 const Telefone = document.querySelector("#telefone");
 const Placa = document.querySelector("#placa");
 const Tempo = document.querySelector("#tempo");
+const valorAdicional = document.querySelector("#valor_adicional");
+const TempoAdicional = document.querySelector("#tempo_adicional");
 const entrada = document.querySelector("#entrada");
 const sainda = document.querySelector("#sainda");
 const buttonBuscar = document.querySelector("#busca");
 const contador = document.querySelector("#contador");
 const informacoes = document.querySelector("#informacoes");
 let intervalo;
-function formatarTempo(tempoEmMs) {
-    const h = Math.floor(tempoEmMs / 3600000);
-    const m = Math.floor((tempoEmMs % 3600000) / 60000);
-    if (h === 0)
-        return `${m} min`;
-    if (m === 0)
-        return `${h}h`;
-    return `${h}h ${m}min`;
-}
-function formatarTelefone(telefone) {
-    if (telefone.length < 11) {
-        return ("valor nao correspode");
-    }
-    const numeros = telefone.replace(/\D/g, "");
-    return numeros.replace(/(\d{2})(\d{5})(\d{4})/, "($1) $2-$3");
-}
 async function enviarReqDeBusca() {
     clearInterval(intervalo);
     const nomeDigitado = InputPesquisa?.value.trim() ?? "";
@@ -33,9 +22,25 @@ async function enviarReqDeBusca() {
         console.log("Digite um nome para pesquisar.");
         return;
     }
+    let dados;
     try {
-        const respostaDoBack = await fetch(`/encontraMotorista?nomeDoCliente=${encodeURIComponent(nomeDigitado)}`);
-        if (!respostaDoBack.ok) {
+        dados = await buscarMotoristaPorNome(nomeDigitado);
+    }
+    catch (erro) {
+        if (erro instanceof TypeError) {
+            console.error("Erro ao buscar motorista:", erro);
+            if (contador) {
+                contador.textContent = "Erro na busca";
+            }
+            return null;
+        }
+        if (ehErroHttp(erro)) {
+            if (erro.status === 404) {
+                console.log("Motorista nao encontrado.");
+            }
+            else {
+                console.log("Erro no servidor:", erro.status);
+            }
             if (Nome)
                 Nome.textContent = "";
             if (Telefone)
@@ -50,67 +55,45 @@ async function enviarReqDeBusca() {
                 entrada.textContent = "";
             if (sainda)
                 sainda.textContent = "";
-            if (respostaDoBack.status === 404) {
-                console.log("Motorista não encontrado.");
-            }
-            else {
-                console.log("Erro no servidor:", respostaDoBack.status);
-            }
             return null;
         }
-        const dados = await respostaDoBack.json();
-        const horaEntrada = new Date(dados.entrada);
-        const saidaEmMs = dados.entrada + dados.tempo;
-        const horaSaida = new Date(saidaEmMs);
-        const formato = {
-            hour: "2-digit",
-            minute: "2-digit"
-        };
-        // estrutura de visualizacao
-        let telefone = formatarTelefone(dados.telefone);
-        if (Nome)
-            Nome.textContent = dados.nome;
-        if (Telefone)
-            Telefone.textContent = telefone;
-        if (Placa)
-            Placa.textContent = dados.placa;
-        if (Tempo)
-            Tempo.textContent = formatarTempo(dados.tempo);
-        if (entrada) {
-            entrada.textContent =
-                horaEntrada.toLocaleTimeString("pt-BR", formato);
-        }
-        if (sainda) {
-            sainda.textContent =
-                horaSaida.toLocaleTimeString("pt-BR", formato);
-        }
-        function atualizarContador() {
-            const restante = saidaEmMs - Date.now();
-            if (restante <= 0) {
-                if (contador) {
-                    contador.textContent = "Tempo esgotado";
-                }
-                clearInterval(intervalo);
-                return;
-            }
-            const minutos = Math.floor(restante / 60000);
-            const segundos = Math.floor((restante % 60000) / 1000);
-            if (contador) {
-                contador.textContent =
-                    `${minutos}:${String(segundos).padStart(2, "0")}`;
-            }
-        }
-        atualizarContador();
-        intervalo = window.setInterval(atualizarContador, 1000);
-        return dados;
-    }
-    catch (erro) {
         console.error("Erro ao buscar motorista:", erro);
         if (contador) {
             contador.textContent = "Erro na busca";
         }
         return null;
     }
+    const horaEntrada = formatarHora(dados.entrada);
+    const saidaEmMs = calcularHoraSaidaEmMs(dados.entrada, dados.tempo);
+    const horaSaida = formatarHora(saidaEmMs);
+    const telefone = formatarTelefone(String(dados.telefone));
+    if (Nome)
+        Nome.textContent = dados.nome;
+    if (Telefone)
+        Telefone.textContent = telefone;
+    if (Placa)
+        Placa.textContent = dados.placa;
+    if (Tempo)
+        Tempo.textContent = formatarTempo(dados.tempo);
+    if (entrada) {
+        entrada.textContent = horaEntrada;
+    }
+    if (sainda) {
+        sainda.textContent = horaSaida;
+    }
+    function atualizarContador() {
+        const restante = calcularTempoRestante(Date.now(), saidaEmMs);
+        if (contador) {
+            contador.textContent = formatarContador(restante);
+        }
+        if (restante <= 0) {
+            clearInterval(intervalo);
+        }
+    }
+    atualizarContador();
+    clearInterval(intervalo);
+    intervalo = window.setInterval(atualizarContador, 1000);
+    return dados;
 }
 let motoristaAtual = null;
 const buttonDelete = document.createElement("button");
@@ -139,16 +122,11 @@ async function deletaMotorista() {
     }
     buttonDelete.disabled = true;
     try {
-        const resposta = await fetch(`/deletamotorista/${encodeURIComponent(nome)}`, { method: "DELETE" });
-        const resultado = await resposta.json();
-        if (!resposta.ok) {
-            console.log("erro ao comunca com o servidor ");
-            return;
-        }
+        await deletarMotorista(nome);
         limpar();
     }
     catch (erro) {
-        console.log(erro, "erro ao deleta usuario");
+        console.log(erro, "erro ao deletar usuario");
     }
     finally {
         buttonDelete.disabled = false;
@@ -163,6 +141,6 @@ buttonBuscar?.addEventListener("click", async () => {
         limpar();
     }
 });
-let voltaparacadastro = document.querySelector("#button-left")?.addEventListener("click", () => {
-    window.location.href = "/cadastro.html";
+document.querySelector("#button-left")?.addEventListener("click", () => {
+    window.location.href = "/html/cadastro.html";
 });
