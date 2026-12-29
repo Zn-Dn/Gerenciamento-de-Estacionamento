@@ -1,6 +1,6 @@
 let adicionalIniciado = false;
 let inicioAdicionalMs = null;
-import { buscarMotoristaPorNome, deletarMotorista, ehErroHttp, } from "./api.js";
+import { buscarMotoristaPorNome, deletarMotorista, ehErroHttp, ErroRespostaDados, } from "./api.js";
 import { calcularHoraSaidaEmMs, calcularTempoRestante, formatarContador, formatarHora, formatarTelefone, formatarTempo, } from "./utils.js";
 const InputPesquisa = document.querySelector("#pesquisa input");
 const Nome = document.querySelector("#nome");
@@ -18,6 +18,7 @@ let intervalo;
 async function enviarReqDeBusca() {
     clearInterval(intervalo);
     const nomeDigitado = InputPesquisa?.value.trim() ?? "";
+    limparResultado();
     if (!nomeDigitado) {
         console.log("Digite um nome para pesquisar.");
         return;
@@ -57,14 +58,31 @@ async function enviarReqDeBusca() {
                 sainda.textContent = "";
             return null;
         }
+        if (erro instanceof ErroRespostaDados) {
+            console.error("Resposta inválida ao buscar motorista:", erro);
+            if (contador) {
+                contador.textContent = "Data ou duração inválida";
+            }
+            return null;
+        }
         console.error("Erro ao buscar motorista:", erro);
         if (contador) {
             contador.textContent = "Erro na busca";
         }
         return null;
     }
+    let saidaEmMs;
+    try {
+        saidaEmMs = calcularHoraSaidaEmMs(dados.entrada, dados.tempo);
+    }
+    catch (erro) {
+        console.error("Data de entrada ou duração inválida:", erro);
+        if (contador) {
+            contador.textContent = "Data ou duração inválida";
+        }
+        return null;
+    }
     const horaEntrada = formatarHora(dados.entrada);
-    const saidaEmMs = calcularHoraSaidaEmMs(dados.entrada, dados.tempo);
     const horaSaida = formatarHora(saidaEmMs);
     const telefone = formatarTelefone(String(dados.telefone));
     if (Nome)
@@ -103,17 +121,20 @@ function criaDelete(nome) {
     informacoes?.appendChild(buttonDelete);
     motoristaAtual = nome;
 }
-function limpar() {
+function limparResultado() {
     clearInterval(intervalo);
     [Nome, contador, Telefone, entrada, sainda, Tempo, Placa].forEach((el) => {
         if (el)
             el.textContent = "";
     });
+    motoristaAtual = null;
+    buttonDelete.remove();
+}
+function limpar() {
+    limparResultado();
     if (InputPesquisa) {
         InputPesquisa.value = "";
     }
-    motoristaAtual = null;
-    buttonDelete.remove();
 }
 async function deletaMotorista() {
     const nome = motoristaAtual;
@@ -136,9 +157,6 @@ buttonBuscar?.addEventListener("click", async () => {
     const dados = await enviarReqDeBusca();
     if (dados?.nome) {
         criaDelete(dados.nome);
-    }
-    else {
-        limpar();
     }
 });
 document.querySelector("#button-left")?.addEventListener("click", () => {

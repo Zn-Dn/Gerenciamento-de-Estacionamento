@@ -5,6 +5,7 @@ import {
   buscarMotoristaPorNome,
   deletarMotorista,
   ehErroHttp,
+  ErroRespostaDados,
 } from "./api.js";
 import {
   calcularHoraSaidaEmMs,
@@ -37,6 +38,7 @@ async function enviarReqDeBusca() {
   clearInterval(intervalo);
 
   const nomeDigitado = InputPesquisa?.value.trim() ?? "";
+  limparResultado();
 
   if (!nomeDigitado) {
     console.log("Digite um nome para pesquisar.");
@@ -76,6 +78,14 @@ async function enviarReqDeBusca() {
       return null;
     }
 
+    if (erro instanceof ErroRespostaDados) {
+      console.error("Resposta inválida ao buscar motorista:", erro);
+      if (contador) {
+        contador.textContent = "Data ou duração inválida";
+      }
+      return null;
+    }
+
     console.error("Erro ao buscar motorista:", erro);
 
     if (contador) {
@@ -85,8 +95,18 @@ async function enviarReqDeBusca() {
     return null;
   }
 
+  let saidaEmMs: number;
+  try {
+    saidaEmMs = calcularHoraSaidaEmMs(dados.entrada, dados.tempo);
+  } catch (erro) {
+    console.error("Data de entrada ou duração inválida:", erro);
+    if (contador) {
+      contador.textContent = "Data ou duração inválida";
+    }
+    return null;
+  }
+
   const horaEntrada = formatarHora(dados.entrada);
-  const saidaEmMs = calcularHoraSaidaEmMs(dados.entrada, dados.tempo);
   const horaSaida = formatarHora(saidaEmMs);
 
   const telefone = formatarTelefone(String(dados.telefone));
@@ -136,17 +156,20 @@ function criaDelete(nome: string) {
   motoristaAtual = nome;
 }
 
-function limpar() {
+function limparResultado() {
   clearInterval(intervalo);
   [Nome, contador, Telefone, entrada, sainda, Tempo, Placa].forEach((el) => {
     if (el) el.textContent = "";
   });
+  motoristaAtual = null;
+  buttonDelete.remove();
+}
+
+function limpar() {
+  limparResultado();
   if (InputPesquisa) {
     InputPesquisa.value = "";
   }
-
-  motoristaAtual = null;
-  buttonDelete.remove();
 }
 
 async function deletaMotorista() {
@@ -173,8 +196,6 @@ buttonBuscar?.addEventListener("click", async () => {
 
   if (dados?.nome) {
     criaDelete(dados.nome);
-  } else {
-    limpar();
   }
 });
 

@@ -2,10 +2,13 @@ import type {
   CadastroPayload,
   CadastroResposta,
   Cliente,
+  ClienteResposta,
   DadosClienteResposta,
+  DadosTemporaisResposta,
   LoginPayload,
   LoginResposta,
   MotoristaBuscado,
+  MotoristaBuscadoResposta,
   VagaOcupada,
   VagasOcupadasResposta,
 } from "./types.js";
@@ -25,6 +28,140 @@ export function ehErroHttp(erro: unknown): erro is ErroHttp {
     erro instanceof Error &&
     "status" in erro &&
     typeof (erro as { status?: unknown }).status === "number"
+  );
+}
+
+export class ErroRespostaDados extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ErroRespostaDados";
+  }
+}
+
+function ehDadosTemporais(dados: unknown): dados is DadosTemporaisResposta {
+  if (typeof dados !== "object" || dados === null) {
+    return false;
+  }
+
+  if (!("entrada" in dados) || !("tempo" in dados)) {
+    return false;
+  }
+
+  return (
+    (typeof dados.entrada === "string" || typeof dados.entrada === "number") &&
+    (typeof dados.tempo === "string" || typeof dados.tempo === "number")
+  );
+}
+
+function normalizarDadosTemporais(
+  dados: DadosTemporaisResposta,
+): Pick<Cliente, "entrada" | "tempo"> {
+  const entradaMs =
+    typeof dados.entrada === "number"
+      ? dados.entrada
+      : new Date(dados.entrada).getTime();
+  const tempoMs =
+    typeof dados.tempo === "number" ? dados.tempo : Number(dados.tempo);
+  const saidaMs = entradaMs + tempoMs;
+
+  if (
+    !Number.isFinite(entradaMs) ||
+    !Number.isFinite(new Date(entradaMs).getTime()) ||
+    !Number.isFinite(tempoMs) ||
+    tempoMs <= 0 ||
+    !Number.isFinite(saidaMs) ||
+    !Number.isFinite(new Date(saidaMs).getTime())
+  ) {
+    throw new ErroRespostaDados("A resposta contém data ou duração inválida.");
+  }
+
+  return { entrada: entradaMs, tempo: tempoMs };
+}
+
+function ehRespostaMotorista(dados: unknown): dados is MotoristaBuscadoResposta {
+  return (
+    ehDadosTemporais(dados) &&
+    "nome" in dados &&
+    "telefone" in dados &&
+    "placa" in dados &&
+    typeof dados.nome === "string" &&
+    typeof dados.telefone === "string" &&
+    typeof dados.placa === "string"
+  );
+}
+
+function normalizarMotoristaBuscado(dados: unknown): MotoristaBuscado {
+  if (!ehRespostaMotorista(dados)) {
+    throw new ErroRespostaDados("A resposta do motorista tem um formato inválido.");
+  }
+
+  return {
+    nome: dados.nome,
+    telefone: dados.telefone,
+    placa: dados.placa,
+    ...normalizarDadosTemporais(dados),
+  };
+}
+
+function ehRespostaCliente(dados: unknown): dados is ClienteResposta {
+  return (
+    ehDadosTemporais(dados) &&
+    "nome" in dados &&
+    "telefone" in dados &&
+    "placa" in dados &&
+    "modelo" in dados &&
+    typeof dados.nome === "string" &&
+    typeof dados.telefone === "string" &&
+    typeof dados.placa === "string" &&
+    typeof dados.modelo === "string"
+  );
+}
+
+function normalizarCliente(dados: unknown): Cliente {
+  if (!ehRespostaCliente(dados)) {
+    throw new ErroRespostaDados("A resposta do cliente tem um formato inválido.");
+  }
+
+  return {
+    nome: dados.nome,
+    telefone: dados.telefone,
+    placa: dados.placa,
+    modelo: dados.modelo,
+    ...normalizarDadosTemporais(dados),
+  };
+}
+
+function normalizarVagaOcupada(dados: unknown): VagaOcupada {
+  if (!ehDadosTemporais(dados) || !("numero" in dados)) {
+    throw new ErroRespostaDados("A resposta da vaga tem um formato inválido.");
+  }
+
+  const numero = typeof dados.numero === "number" ? dados.numero : Number(dados.numero);
+  if (!Number.isInteger(numero) || numero < 1) {
+    throw new ErroRespostaDados("A resposta da vaga contém um número inválido.");
+  }
+
+  return {
+    numero,
+    ...normalizarDadosTemporais(dados),
+  };
+}
+
+function ehRespostaVagasOcupadas(dados: unknown): dados is VagasOcupadasResposta {
+  return (
+    typeof dados === "object" &&
+    dados !== null &&
+    "ocupadas" in dados &&
+    Array.isArray(dados.ocupadas)
+  );
+}
+
+function ehRespostaDadosCliente(dados: unknown): dados is DadosClienteResposta {
+  return (
+    typeof dados === "object" &&
+    dados !== null &&
+    "informacoes" in dados &&
+    ehRespostaCliente(dados.informacoes)
   );
 }
 
@@ -77,9 +214,12 @@ export async function listarVagasOcupadas(): Promise<VagaOcupada[]> {
     throw criarErroHttp(resposta.status, "Erro ao buscar vagas.");
   }
 
-  const dados = (await resposta.json()) as VagasOcupadasResposta;
+  const dados: unknown = await resposta.json();
+  if (!ehRespostaVagasOcupadas(dados)) {
+    throw new ErroRespostaDados("A resposta das vagas ocupadas tem um formato inválido.");
+  }
 
-  return Array.isArray(dados.ocupadas) ? dados.ocupadas : [];
+  return dados.ocupadas.map(normalizarVagaOcupada);
 }
 
 export async function buscarDadosClientePorVaga(numero: number): Promise<Cliente> {
@@ -89,9 +229,12 @@ export async function buscarDadosClientePorVaga(numero: number): Promise<Cliente
     throw criarErroHttp(resposta.status, "Erro ao buscar cliente da vaga.");
   }
 
-  const dados = (await resposta.json()) as DadosClienteResposta;
+  const dados: unknown = await resposta.json();
+  if (!ehRespostaDadosCliente(dados)) {
+    throw new ErroRespostaDados("A resposta do cliente da vaga tem um formato inválido.");
+  }
 
-  return dados.informacoes;
+  return normalizarCliente(dados.informacoes);
 }
 
 export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBuscado> {
@@ -102,7 +245,8 @@ export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBus
     throw criarErroHttp(resposta.status, "Erro ao buscar motorista.");
   }
 
-  return (await resposta.json()) as MotoristaBuscado;
+  const dados: unknown = await resposta.json();
+  return normalizarMotoristaBuscado(dados);
 }
 
 export async function deletarMotorista(nome: string): Promise<void> {

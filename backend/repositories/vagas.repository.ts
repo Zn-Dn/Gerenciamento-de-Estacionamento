@@ -1,13 +1,14 @@
 import connection from "../config/database.js";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 
-export function listarVagasOcupadas() {
-    return connection.query(`SELECT vagas_ocupadas.id AS numero,
+export async function listarVagasOcupadas() {
+    const [linha] = await connection.query(`SELECT vagas_ocupadas.id AS numero,
                cadastrocliente.duracao AS tempo,
                cadastrocliente.entrada
         FROM vagas_ocupadas
         INNER JOIN cadastrocliente
-        ON vagas_ocupadas.cliente_id = cadastrocliente.id`);
+        ON vagas_ocupadas.cliente_id = cadastrocliente.id`)
+        return linha
 }
 
 export async function buscarClienteDaVaga(tx: PoolConnection, numero: number) {

@@ -9,10 +9,23 @@ export function paraMilissegundos(numero: number, unidade: "minutos" | "horas"):
 }
 
 export function calcularHoraSaidaEmMs(entradaMs: number, tempoMs: number): number {
-  return entradaMs + tempoMs;
+  if (!Number.isFinite(entradaMs) || !Number.isFinite(tempoMs) || tempoMs <= 0) {
+    throw new RangeError("Data de entrada ou duração inválida.");
+  }
+
+  const saidaMs = entradaMs + tempoMs;
+  if (!Number.isFinite(saidaMs) || !Number.isFinite(new Date(saidaMs).getTime())) {
+    throw new RangeError("Horário de saída inválido.");
+  }
+
+  return saidaMs;
 }
 
 export function formatarHora(dataMs: number): string {
+  if (!Number.isFinite(dataMs) || !Number.isFinite(new Date(dataMs).getTime())) {
+    return "Horário indisponível";
+  }
+
   return new Date(dataMs).toLocaleTimeString("pt-BR", {
     hour: "2-digit",
     minute: "2-digit",
@@ -20,12 +33,20 @@ export function formatarHora(dataMs: number): string {
 }
 
 export function calcularTempoRestante(agoraMs: number, fimMs: number): number {
+  if (!Number.isFinite(agoraMs) || !Number.isFinite(fimMs)) {
+    return Number.NaN;
+  }
+
   return fimMs - agoraMs;
 }
 
 export function formatarContador(restanteMs: number): string {
+  if (!Number.isFinite(restanteMs)) {
+    return "Tempo indisponível";
+  }
+
   if (restanteMs <= 0) {
-  return 'tempo esgotado'
+    return "tempo esgotado";
   }
 
   const totalSegundos = Math.floor(restanteMs / 1000);

@@ -13,6 +13,15 @@ export interface VagaOcupada {
   tempo: number;
 }
 
+export interface DadosTemporaisResposta {
+  entrada: string | number;
+  tempo: string | number;
+}
+
+export interface VagaOcupadaResposta extends DadosTemporaisResposta {
+  numero: number | string;
+}
+
 export interface CadastroPayload {
   nome: string;
   cpf: string;
@@ -28,11 +37,15 @@ export interface CadastroResposta {
 }
 
 export interface VagasOcupadasResposta {
-  ocupadas: VagaOcupada[];
+  ocupadas: VagaOcupadaResposta[];
 }
 
+export interface ClienteResposta
+  extends Omit<Cliente, "entrada" | "tempo">,
+    DadosTemporaisResposta {}
+
 export interface DadosClienteResposta {
-  informacoes: Cliente;
+  informacoes: ClienteResposta;
 }
 
 export interface LoginPayload {
@@ -52,6 +65,9 @@ export interface MotoristaBuscado {
   telefone: string;
   entrada: number;
   placa: string;
-  modelo: string;
   tempo: number;
 }
+
+export interface MotoristaBuscadoResposta
+  extends Omit<MotoristaBuscado, "entrada" | "tempo">,
+    DadosTemporaisResposta {}

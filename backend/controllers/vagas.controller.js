@@ -3,11 +3,13 @@ import {
     numeroDeVagaValido,
     obterVagasOcupadas
 } from "../services/vagas.service.js";
-
-export function vagasOcupadas(req, res) {
+ 
+export async function vagasOcupadas(req, res) {
     try {
-        const linhas = obterVagasOcupadas();
-        res.json({ status: true, ocupadas: linhas });
+        const linhas = await obterVagasOcupadas();
+
+
+        res.status(200).json({ status: true, ocupadas: linhas });
     } catch (erro) {
         console.log("ERRO REAL ao listar vagas:", erro.message);
         res.status(500).json({ erro: "Erro ao listar vagas" });
