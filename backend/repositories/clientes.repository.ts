@@ -83,7 +83,7 @@ export async function buscarMotoristaPorNome(nome:string) {
     const [rows] = await connection.query<RowDataPacket[]>(
         `SELECT nome, telefone, placa, duracao AS tempo, entrada
          FROM cadastrocliente
-         WHERE nome = ?`,
+         WHERE lower(nome) =  lower(?)`,
         [nome]
     );
 
