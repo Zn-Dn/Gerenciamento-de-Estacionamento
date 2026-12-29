@@ -101,23 +101,22 @@ function mostraInforTela(resultado, numero) {
     const titulo = document.createElement("h3");
     titulo.classList.add("titulo");
     titulo.textContent = resultado.nome;
-    const saida = document.createElement("p");
-    saida.textContent = `Saida: ${horarioSaida}`;
-    const telefone = document.createElement("p");
-    telefone.textContent = `Telefone: ${resultado.telefone}`;
-    const modelo = document.createElement("p");
-    modelo.textContent = `Modelo: ${resultado.modelo}`;
-    const placa = document.createElement("p");
-    placa.textContent = `Placa: ${resultado.placa}`;
-    const valor = document.createElement("p");
-    valor.textContent = `Valor: ${formatarMoeda(calcularValor(resultado.tempo, VALOR_HORA))}`;
     const divmenu = document.createElement("div");
     divmenu.classList.add("divMenu");
     const fechar = document.createElement("button");
-    fechar.textContent = "X";
+    fechar.type = "button";
     fechar.classList.add("fechar");
-    const opcoes = document.createElement("i");
-    opcoes.classList.add("fa-solid", "fa-ellipsis-vertical");
+    fechar.setAttribute("aria-label", "Fechar informações do cliente");
+    const iconeFechar = document.createElement("i");
+    iconeFechar.classList.add("fa-solid", "fa-xmark");
+    fechar.appendChild(iconeFechar);
+    const opcoes = document.createElement("button");
+    opcoes.type = "button";
+    opcoes.classList.add("botao-opcoes");
+    opcoes.setAttribute("aria-label", "Abrir opções do cliente");
+    const iconeOpcoes = document.createElement("i");
+    iconeOpcoes.classList.add("fa-solid", "fa-ellipsis-vertical");
+    opcoes.appendChild(iconeOpcoes);
     let menu = null;
     opcoes.addEventListener("click", () => {
         if (menu) {
@@ -136,15 +135,32 @@ function mostraInforTela(resultado, numero) {
     });
     divmenu.append(fechar, opcoes);
     card.append(divmenu, form);
-    form.append(titulo, saida, telefone, modelo, placa, valor);
+    divmenu.prepend(titulo);
+    form.append(criarCampoInformacao("Saída", horarioSaida, "fa-clock"), criarCampoInformacao("Telefone", resultado.telefone, "fa-phone"), criarCampoInformacao("Modelo", resultado.modelo, "fa-car"), criarCampoInformacao("Placa", resultado.placa, "fa-id-card"), criarCampoInformacao("Valor", formatarMoeda(calcularValor(resultado.tempo, VALOR_HORA)), "fa-money-bill-wave"));
     document.querySelector("main").appendChild(card);
     if (restanteMs < 0) {
         const excedenteMs = calcularExcedenteMs(restanteMs);
-        const adicional = document.createElement("p");
-        adicional.textContent = `Adicional: ${formatarMoeda(calcularValor(excedenteMs, VALOR_HORA))}`;
-        form.append(adicional);
+        form.append(criarCampoInformacao("Adicional", formatarMoeda(calcularValor(excedenteMs, VALOR_HORA)), "fa-circle-exclamation", "campo-adicional"));
     }
     return card;
+}
+function criarCampoInformacao(rotulo, valor, icone, classeExtra = "") {
+    const campo = document.createElement("div");
+    campo.classList.add("campo-informacao");
+    if (classeExtra) {
+        campo.classList.add(classeExtra);
+    }
+    const label = document.createElement("span");
+    label.classList.add("campo-rotulo");
+    const iconeElemento = document.createElement("i");
+    iconeElemento.classList.add("fa-solid", icone);
+    iconeElemento.setAttribute("aria-hidden", "true");
+    label.append(iconeElemento, document.createTextNode(rotulo));
+    const valorElemento = document.createElement("span");
+    valorElemento.classList.add("campo-valor");
+    valorElemento.textContent = valor;
+    campo.append(label, valorElemento);
+    return campo;
 }
 let estadoDeAcao = false;
 function iniciar() {

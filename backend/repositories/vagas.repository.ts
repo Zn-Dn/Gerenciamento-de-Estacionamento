@@ -13,23 +13,23 @@ export async function listarVagasOcupadas() {
 
 export async function buscarClienteDaVaga(tx: PoolConnection, numero: number) {
     const [linhas] = await tx.query<RowDataPacket[]>(
-        "SELECT cliente_id FROM vagas_ocupadas WHERE numero = ?",
+        "SELECT cliente_id FROM vagas_ocupadas WHERE id = ?",
         [numero]
     );
 
     return linhas[0];
 }
 
-export function removerVaga(tx: PoolConnection, numero: number) {
+export function removerVaga(tx: PoolConnection, ocupacaoId: number) {
     return tx.query(
-        "DELETE FROM vagas_ocupadas WHERE numero = ?",
-        [numero]
+        "DELETE FROM vagas_ocupadas WHERE id = ?",
+        [ocupacaoId]
     );
 }
 
-export function removerClientePorId(tx: PoolConnection, id: number) {
+export function removerClientePorId(tx: PoolConnection, clienteId: number) {
     return tx.query(
         "DELETE FROM CadastroCliente WHERE id = ?",
-        [id]
+        [clienteId]
     );
 }

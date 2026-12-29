@@ -23,6 +23,7 @@ export async function liberarVaga(numero) {
         await removerClientePorId(tx, vaga.cliente_id);
 
         await tx.commit();
+        
         return 1;
     } catch (erro) {
         await tx.rollback();

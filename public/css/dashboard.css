@@ -32,101 +32,218 @@ main {
 .card-cliente {
     display: flex;
     flex-direction: column;
-    background-color: var(--cor-asfalto);
-    width: 300px;
-    min-height: 300px;
-    border-radius: 8px 0 0 8px;
-    box-shadow: -6px 6px 20px rgba(0, 0, 0, 0.35);
-    padding: 10px;
-    position: absolute;
-    right: 0;
-    top: 200px;
+    background-color: var(--cor-branco);
+    color: var(--cor-asfalto);
+    width: min(420px, calc(100vw - 32px));
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    border: 1px solid rgba(31, 41, 51, 0.12);
+    border-radius: 16px;
+    box-shadow:
+        0 24px 70px rgba(15, 23, 42, 0.24),
+        0 0 0 100vmax rgba(15, 23, 42, 0.32);
+    padding: 0 18px 18px;
+    position: fixed;
+    inset: 0;
+    height: max-content;
+    margin: auto;
+    z-index: 1000;
 }
-.divMenu{
+.card-cliente .divMenu {
     display: flex;
+    align-items: center;
     justify-content: space-between;
-
+    gap: 12px;
+    min-height: 68px;
+    margin: 0 -18px 16px;
+    padding: 12px 14px 12px 18px;
+    background: var(--cor-asfalto);
+    border-bottom: 3px solid var(--cor-placa);
 }
 
 .fa-solid{
     color: white;
     font-size: 1.5rem;
-
-}
-
-.opcoesmenu{
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-gap: 10px;
-
-}
-
-.opcoesmenu button{
-    border: none;
-    font-weight: 700;
-    font-size: 1.3rem;
-    width: 200px;
- border-radius: 5px;}
-
-.deletamostorista{
-    background-color: #C0392B;
-    border: 3px solid white;
-   
-}
-
-.contantoCliente{
-    background-color: #2E7D4F;
-}
-.card-cliente .formulario {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px 16px;
-    padding: 10px;
-}
-
-.card-cliente .fechar {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
-    align-self: start;
-    z-index: 1;
-    background-color: transparent;
-    width: 2rem;
-    height: 2rem;
-    font-size: 1.5rem;
-    padding: 0;
-    color: var(--cor-erro);
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
-}
-
-.card-cliente .fechar:hover{
-    background-color: var(--cor-erro);
-    color: var(--cor-branco);
 }
 
 .card-cliente .titulo {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    text-align: center;
-    font-family: 'Barlow Semi Condensed', sans-serif;
+    min-width: 0;
+    margin: 0;
     color: var(--cor-branco);
-    font-size: 1.4rem;
+    font-family: 'Barlow Semi Condensed', sans-serif;
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
     font-weight: 600;
-    margin-bottom: 10px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
 }
 
-.card-cliente .formulario p {
+.card-cliente .fechar,
+.card-cliente .botao-opcoes {
+    display: inline-flex;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.84);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.card-cliente .fechar:hover,
+.card-cliente .botao-opcoes:hover {
     color: var(--cor-branco);
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-1px);
+}
+
+.card-cliente .fechar .fa-solid,
+.card-cliente .botao-opcoes .fa-solid {
+    color: inherit;
     font-size: 1rem;
+}
+
+.card-cliente .formulario {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+
+.card-cliente .campo-informacao {
+    display: flex;
+    min-width: 0;
+    min-height: 62px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 9px 11px;
+    background: #F5F5F3;
+    border: 1px solid rgba(31, 41, 51, 0.08);
+    border-radius: 10px;
+}
+
+.card-cliente .campo-rotulo {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--cor-cinza-escuro);
+    font-size: 0.75rem;
     font-weight: 600;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.3);
-    padding-bottom: 0.25rem;
-    margin: 0;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.card-cliente .campo-rotulo .fa-solid {
+    width: 14px;
+    color: var(--cor-placa);
+    font-size: 0.8rem;
+}
+
+.card-cliente .campo-valor {
+    color: var(--cor-asfalto);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.card-cliente .campo-adicional {
+    grid-column: 1 / -1;
+    background: #E9EEF3;
+    border-color: rgba(29, 78, 137, 0.2);
+}
+
+.card-cliente .campo-adicional .campo-rotulo .fa-solid {
+    color: var(--cor-placa);
+}
+
+.card-cliente .opcoesmenu {
+    position: absolute;
+    top: 60px;
+    right: 14px;
+    z-index: 1;
+    display: flex;
+    width: min(220px, calc(100% - 36px));
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: var(--cor-branco);
+    border: 1px solid rgba(31, 41, 51, 0.1);
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+}
+
+.card-cliente .opcoesmenu button {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    color: var(--cor-branco);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: filter 0.18s ease, transform 0.18s ease;
+}
+
+.card-cliente .opcoesmenu button:hover {
+    filter: brightness(0.93);
+    transform: translateY(-1px);
+}
+
+.card-cliente .contantoCliente {
+    background: var(--cor-livre);
+}
+
+.card-cliente .deletamostorista {
+    background: var(--cor-erro);
+    border-color: rgba(127, 29, 29, 0.2);
+}
+
+.card-cliente .fechar:focus-visible,
+.card-cliente .botao-opcoes:focus-visible,
+.card-cliente .opcoesmenu button:focus-visible {
+    outline: 3px solid var(--cor-placa);
+    outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+    .card-cliente {
+        width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+        padding: 0 14px 14px;
+        border-radius: 12px;
+    }
+
+    .card-cliente .divMenu {
+        min-height: 62px;
+        margin: 0 -14px 12px;
+        padding: 10px 12px 10px 14px;
+    }
+
+    .card-cliente .formulario {
+        gap: 9px;
+    }
+
+    .card-cliente .campo-informacao {
+        min-height: 58px;
+        padding: 8px;
+    }
+}
+
+@media (max-width: 360px) {
+    .card-cliente .formulario {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .card-cliente .campo-adicional {
+        grid-column: auto;
+    }
 }
 
 .mostra {
