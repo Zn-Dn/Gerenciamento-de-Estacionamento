@@ -1,4 +1,6 @@
+
 import connection from "../config/database.js";
+
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 export async function inserirCliente(
     tx: PoolConnection,
@@ -23,7 +25,7 @@ export async function inserirCliente(
 }
 
 export async function listarNumerosOcupados() {
-    const [rows] = await connection.query("SELECT id AS numero FROM vagas_ocupadas");
+    const [rows] = await connection.query<RowDataPacket[]>("SELECT id AS numero FROM vagas_ocupadas");
     return rows;
 }
 
@@ -49,8 +51,8 @@ export async function removerVagasDoCliente(tx: PoolConnection, nome: string) {
     return result;
 }
 
-export async function removerClientePorNome(tx: PoolConnection, nome: string) {
-    const [result] = await tx.query(
+export async function removerClientePorNome(tx: PoolConnection, nome: string):Promise<ResultSetHeader> {
+    const [result] = await tx.query<ResultSetHeader>(
         "DELETE FROM cadastrocliente WHERE nome = ?",
         [nome]
     );

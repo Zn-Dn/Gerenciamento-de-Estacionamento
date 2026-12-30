@@ -94,7 +94,7 @@ function mostrarSucesso() {
     }, 2000);
 }
 document.querySelector("#button-left")?.addEventListener("click", () => {
-    window.location.href = "/html/dashboard.html";
+    window.location.href = "/dashboard.html";
 });
 document.querySelector("#button-right")?.addEventListener("click", () => {
     window.location.href = "/html/motorista.html";

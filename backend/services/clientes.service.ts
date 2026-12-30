@@ -1,3 +1,5 @@
+
+
 import connection from "../config/database.js";
 import {
     associarClienteAVaga,
@@ -10,7 +12,19 @@ import {
 } from "../repositories/clientes.repository.js";
 import { TOTAL_VAGAS } from "../config/estacionamento.js";
 
-export async function cadastrarCliente(dados) {
+
+interface Dados{
+        nome:string,
+        cpf:string,
+        telefone:string,
+        duracao:number,
+        placa:string,
+        modelo:string,
+        cor:string
+    }
+   
+export async function cadastrarCliente(dados:Dados) {
+ 
     const { nome, cpf, telefone, duracao, placa, modelo, cor } = dados;
     const tx = await connection.getConnection();
 
@@ -28,7 +42,7 @@ export async function cadastrarCliente(dados) {
             entrada: new Date()
         });
         const clienteId = resultado.insertId;
-        const ocupada = await listarNumerosOcupados(tx);
+        const ocupada = await listarNumerosOcupados();
         const ocupadas = ocupada.map((linha) => linha.numero);
         const livres = [];
 
@@ -53,7 +67,7 @@ export async function cadastrarCliente(dados) {
     }
 }
 
-export async function removerMotorista(nome) {
+export async function removerMotorista(nome:string) {
     const tx = await connection.getConnection();
 
     try {
@@ -71,10 +85,10 @@ export async function removerMotorista(nome) {
     }
 }
 
-export async function obterInformacoesDaVaga(numero) {
+export async function obterInformacoesDaVaga(numero:number) {
     return buscarInformacoesDaVaga(numero);
 }
 
-export async function encontrarMotorista(nomeDoCliente) {
+export async function encontrarMotorista(nomeDoCliente:string) {
     return buscarMotoristaPorNome(nomeDoCliente);
 }

@@ -6,7 +6,7 @@ import {
     removerVaga
 } from "../repositories/vagas.repository.js";
 import { TOTAL_VAGAS } from "../config/estacionamento.js";
-export async function liberarVaga(numero) {
+export async function liberarVaga(numero:number) {
     const tx = await connection.getConnection();
 
     try {
@@ -37,6 +37,6 @@ export function obterVagasOcupadas() {
     return listarVagasOcupadas();
 }
 
-export function numeroDeVagaValido(numero) {
+export function numeroDeVagaValido(numero:number) {
     return Number.isInteger(numero) && numero >= 1 && numero <= TOTAL_VAGAS;
 }

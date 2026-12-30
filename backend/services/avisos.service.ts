@@ -1,3 +1,5 @@
+import type { RowDataPacket } from "mysql2";
+
 import {
     listarAvisosPendentes,
     marcarAvisoEnviado
@@ -5,7 +7,7 @@ import {
 
 const LIMITE_AVISO = 5 * 60 * 1000;
 
-async function enviarMensagem(telefone, texto) {
+async function enviarMensagem(telefone:string, texto:string) {
     console.log(`ENVIANDO para ${telefone}: ${texto}`);
 }
 
@@ -25,7 +27,7 @@ export async function verificarAvisos() {
                 await marcarAvisoEnviado(cliente.id);
             }
         }
-    } catch (erro) {
-        console.log("ERRO REAL ao verificar avisos:", erro.message);
+    } catch (erro:unknown) {
+        console.log("ERRO REAL ao verificar avisos:", erro);
     }
 }

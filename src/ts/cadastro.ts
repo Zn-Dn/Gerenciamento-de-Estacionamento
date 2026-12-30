@@ -115,7 +115,7 @@ function mostrarSucesso() {
 }
 
 document.querySelector("#button-left")?.addEventListener("click", () => {
-  window.location.href = "/html/dashboard.html";
+  window.location.href = "/dashboard.html";
 });
 
 document.querySelector("#button-right")?.addEventListener("click", () => {

@@ -1,22 +1,25 @@
+import { Request,Response } from "express";
+
+
 import {
     liberarVaga,
     numeroDeVagaValido,
     obterVagasOcupadas
 } from "../services/vagas.service.js";
  
-export async function vagasOcupadas(req, res) {
+export async function vagasOcupadas(req:Request, res:Response) {
     try {
         const linhas = await obterVagasOcupadas();
 
 
         res.status(200).json({ status: true, ocupadas: linhas });
-    } catch (erro) {
-        console.log("ERRO REAL ao listar vagas:", erro.message);
+    } catch (erro:unknown) {
+        console.log("ERRO REAL ao listar vagas:", erro);
         res.status(500).json({ erro: "Erro ao listar vagas" });
     }
 }
 
-export function deletarVaga(req, res) {
+export function deletarVaga(req:Request, res:Response) {
     try {
         const numero = Number(req.params.numero);
 
@@ -31,8 +34,8 @@ export function deletarVaga(req, res) {
         }
 
         res.json({ status: true, mensagem: "Vaga liberada" });
-    } catch (erro) {
-        console.log("ERRO REAL ao liberar vaga:", erro.message);
+    } catch (erro:unknown) {
+        console.log("ERRO REAL ao liberar vaga:", erro);
         res.status(500).json({ erro: "Erro ao liberar vaga" });
     }
 }

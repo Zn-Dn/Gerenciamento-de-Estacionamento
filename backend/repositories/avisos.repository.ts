@@ -1,7 +1,9 @@
 import connection from "../config/database.js";
+import type { RowDataPacket } from "mysql2";
+
 
 export async function listarAvisosPendentes() {
-    const [rows] = await connection.query(`
+    const [rows] = await connection.query<RowDataPacket[]>(`
         SELECT CadastroCliente.id, CadastroCliente.nome, CadastroCliente.telefone,
                CadastroCliente.entrada, CadastroCliente.duracao
         FROM vagas_ocupadas

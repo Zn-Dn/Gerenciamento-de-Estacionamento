@@ -182,7 +182,6 @@ export async function login(payload: LoginPayload): Promise<LoginResposta> {
       (dados as { erro?: string }).erro ?? "Erro ao tentar entrar."
     );
   }
-console.log("login.js carregado na api");
   return dados as LoginResposta;
 }
 
