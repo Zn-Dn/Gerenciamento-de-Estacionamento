@@ -1,3 +1,5 @@
+import {verificarToken} from "../middlewares/autenticar.js"
+
 import { Router } from "express";
 import {
     cadastrar,
@@ -8,13 +10,12 @@ import {
 
 const router = Router();
 
-router.post("/Cadastro", cadastrar);
-router.get("/encontraMotorista", encontrarMotorista);
-router.delete("/deletamotorista/:nomedomotorista", deletarMotorista);
-router.get("/dadosCliente/:numero", dadosCliente);
+router.post("/Cadastro",verificarToken,cadastrar);
+router.get("/encontraMotorista",verificarToken,encontrarMotorista);
+router.delete("/deletamotorista/:nomedomotorista",verificarToken,deletarMotorista);
+router.get("/dadosCliente/:numero",verificarToken,dadosCliente);
 
 export default router;
 
 
 
-// Lucas Ferreira

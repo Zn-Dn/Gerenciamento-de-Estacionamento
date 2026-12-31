@@ -32,6 +32,7 @@ const pool = mysql.createPool({
     user,
     password,
     database,
+        allowPublicKeyRetrieval: true,
     ssl: process.env.DB_SSL === "true"
         ? { minVersion: "TLSv1.2", rejectUnauthorized: true }
         : undefined

@@ -40,6 +40,7 @@ formulario.addEventListener("submit", async (evento) => {
       email: email.value.trim(),
       senha: senha.value,
     });
+    
     if (!respostaLogin.status) {
       mostrarMensagem(mensagem, respostaLogin.erro ?? "Email ou senha incorretos.", "erro");
       return;
@@ -47,6 +48,7 @@ formulario.addEventListener("submit", async (evento) => {
 
     mostrarMensagem(mensagem, respostaLogin.mensagem ?? "Login realizado com sucesso.", "sucesso");
     redirecionando = true;
+ 
     window.setTimeout(() => {
       window.location.href = "/dashboard.html";
     }, 1000);

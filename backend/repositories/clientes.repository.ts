@@ -14,7 +14,7 @@ export async function inserirCliente(
         cor: string;
         entrada: Date;
     }
-) {
+):Promise<ResultSetHeader> {
     const [result] = await tx.execute<ResultSetHeader>(
         `INSERT INTO cadastrocliente(nome, cpf, telefone, duracao, placa, modelo, cor, entrada)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -34,7 +34,7 @@ export async function associarClienteAVaga(
     numero: number,
     clienteId: number
 ) {
-    const [result] = await tx.query(
+    const [result] = await tx.query<ResultSetHeader>(
         "INSERT INTO vagas_ocupadas (id, cliente_id) VALUES (?, ?)",
         [numero, clienteId]
     );
@@ -43,7 +43,7 @@ export async function associarClienteAVaga(
 }
 
 export async function removerVagasDoCliente(tx: PoolConnection, nome: string) {
-    const [result] = await tx.query(
+    const [result] = await tx.query<ResultSetHeader>(
         `DELETE FROM vagas_ocupadas
          WHERE cliente_id IN (SELECT id FROM cadastrocliente WHERE nome = ?)`,
         [nome]

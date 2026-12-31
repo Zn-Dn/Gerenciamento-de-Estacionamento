@@ -5,6 +5,7 @@ import authRoutes from "./routes/auth.routes.js";
 import clientesRoutes from "./routes/clientes.routes.js";
 import vagasRoutes from "./routes/vagas.routes.js";
 import contatoMotorista from "./routes/contato.route.js"
+import cadastraFuncionario from "./routes/adicionarFuncionario.route.js"
 import { verificarAvisos } from "./services/avisos.service.js";
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,7 +17,7 @@ app.use(authRoutes);
 app.use(clientesRoutes);
 app.use(vagasRoutes);
 app.use(contatoMotorista)
-
+app.use(cadastraFuncionario)
 setInterval(verificarAvisos, 60 * 60 * 1000);
 
 const PORT = process.env.PORT || 3000;

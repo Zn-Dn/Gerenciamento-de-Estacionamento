@@ -13,6 +13,9 @@ import type {
   VagasOcupadasResposta,
 } from "./types.js";
 
+const CHAVE_TOKEN = "token";
+const PAGINA_LOGIN = "/login.html";
+
 export type ErroHttp = Error & {
   status?: number;
 };
@@ -36,6 +39,53 @@ export class ErroRespostaDados extends Error {
     super(mensagem);
     this.name = "ErroRespostaDados";
   }
+}
+
+export function salvarToken(token: string): void {
+  localStorage.setItem(CHAVE_TOKEN, token);
+}
+
+export function obterToken(): string | null {
+  return localStorage.getItem(CHAVE_TOKEN);
+}
+
+export function removerToken(): void {
+  localStorage.removeItem(CHAVE_TOKEN);
+}
+
+async function criarErroDaResposta(resposta: Response, mensagemPadrao: string): Promise<ErroHttp> {
+  const dados = await resposta.json().catch(() => null);
+  const mensagem = (dados as { erro?: string } | null)?.erro ?? mensagemPadrao;
+  return criarErroHttp(resposta.status, mensagem);
+}
+
+async function fetchAutenticado(url: string, opcoes: RequestInit = {}): Promise<Response> {
+  console.log("URL:", url);
+
+  const headers = new Headers(opcoes.headers);
+  const token = obterToken();
+console.log("Tem token?", Boolean(token));
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  const resposta = await fetch(url, { ...opcoes, headers });
+
+  if (resposta.status === 401) {
+    removerToken();
+    window.location.assign(PAGINA_LOGIN);
+  }
+
+  return resposta;
+}
+
+function ehRespostaComToken(dados: unknown): dados is { token: string } {
+  return (
+    typeof dados === "object" &&
+    dados !== null &&
+    "token" in dados &&
+    typeof dados.token === "string"
+  );
 }
 
 function ehDadosTemporais(dados: unknown): dados is DadosTemporaisResposta {
@@ -174,19 +224,21 @@ export async function login(payload: LoginPayload): Promise<LoginResposta> {
     body: JSON.stringify(payload),
   });
 
-  const dados = await resposta.json().catch(() => ({}));
-
   if (!resposta.ok) {
-    throw criarErroHttp(
-      resposta.status,
-      (dados as { erro?: string }).erro ?? "Erro ao tentar entrar."
-    );
+    throw await criarErroDaResposta(resposta, "Erro ao tentar entrar.");
   }
-  return dados as LoginResposta;
+
+  const dados: unknown = await resposta.json();
+  if (!ehRespostaComToken(dados)) {
+    throw new ErroRespostaDados("A resposta do login não trouxe o token.");
+  }
+
+  salvarToken(dados.token);
+  return dados as unknown as LoginResposta;
 }
 
 export async function cadastrarCliente(payload: CadastroPayload): Promise<CadastroResposta> {
-  const resposta = await fetch("/Cadastro", {
+  const resposta = await fetchAutenticado("/Cadastro", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -194,23 +246,18 @@ export async function cadastrarCliente(payload: CadastroPayload): Promise<Cadast
     body: JSON.stringify(payload),
   });
 
-  const dados = await resposta.json().catch(() => ({}));
-
   if (!resposta.ok) {
-    throw criarErroHttp(
-      resposta.status,
-      (dados as { erro?: string }).erro ?? "Não foi possível realizar o cadastro"
-    );
+    throw await criarErroDaResposta(resposta, "Não foi possível realizar o cadastro");
   }
 
-  return dados as CadastroResposta;
+  return (await resposta.json()) as CadastroResposta;
 }
 
 export async function listarVagasOcupadas(): Promise<VagaOcupada[]> {
-  const resposta = await fetch("/vagas/ocupadas");
+  const resposta = await fetchAutenticado("/vagas/ocupadas");
 
   if (!resposta.ok) {
-    throw criarErroHttp(resposta.status, "Erro ao buscar vagas.");
+    throw await criarErroDaResposta(resposta, "Erro ao buscar vagas.");
   }
 
   const dados: unknown = await resposta.json();
@@ -222,10 +269,10 @@ export async function listarVagasOcupadas(): Promise<VagaOcupada[]> {
 }
 
 export async function buscarDadosClientePorVaga(numero: number): Promise<Cliente> {
-  const resposta = await fetch(`/dadosCliente/${numero}`);
+  const resposta = await fetchAutenticado(`/dadosCliente/${numero}`);
 
   if (!resposta.ok) {
-    throw criarErroHttp(resposta.status, "Erro ao buscar cliente da vaga.");
+    throw await criarErroDaResposta(resposta, "Erro ao buscar cliente da vaga.");
   }
 
   const dados: unknown = await resposta.json();
@@ -237,11 +284,12 @@ export async function buscarDadosClientePorVaga(numero: number): Promise<Cliente
 }
 
 export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBuscado> {
-  const resposta = await fetch(`/encontraMotorista?nomeDoCliente=${encodeURIComponent(nome)}`
-);
+  const resposta = await fetchAutenticado(
+    `/encontraMotorista?nomeDoCliente=${encodeURIComponent(nome)}`,
+  );
 
   if (!resposta.ok) {
-    throw criarErroHttp(resposta.status, "Erro ao buscar motorista.");
+    throw await criarErroDaResposta(resposta, "Erro ao buscar motorista.");
   }
 
   const dados: unknown = await resposta.json();
@@ -249,38 +297,31 @@ export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBus
 }
 
 export async function deletarMotorista(nome: string): Promise<void> {
-  const resposta = await fetch(`/deletamotorista/${encodeURIComponent(nome)}`, {
+  const resposta = await fetchAutenticado(`/deletamotorista/${encodeURIComponent(nome)}`, {
     method: "DELETE",
   });
 
   if (!resposta.ok) {
-    throw criarErroHttp(resposta.status, "Erro ao deletar motorista.");
+    throw await criarErroDaResposta(resposta, "Erro ao deletar motorista.");
   }
 }
 
 export async function avisarCliente(numero: number): Promise<{ link: string }> {
-  const resposta = await fetch(`/avisar/${numero}`, {
+  const resposta = await fetchAutenticado(`/avisar/${numero}`, {
     method: "POST",
   });
 
-  const dados = await resposta.json().catch(() => ({}));
-
   if (!resposta.ok) {
-    throw criarErroHttp(
-      resposta.status,
-      (dados as { erro?: string }).erro ?? "Erro ao avisar cliente."
-    );
+    throw await criarErroDaResposta(resposta, "Erro ao avisar cliente.");
   }
 
-  return dados as { link: string };
+  return (await resposta.json()) as { link: string };
 }
 
-
-
 export async function deletarMotoristaPorVaga(numero: number): Promise<void> {
-  const resposta = await fetch(`/vagas/${numero}`, { method: "DELETE" });
+  const resposta = await fetchAutenticado(`/vagas/${numero}`, { method: "DELETE" });
 
   if (!resposta.ok) {
-    throw criarErroHttp(resposta.status, "Erro ao liberar a vaga.");
+    throw await criarErroDaResposta(resposta, "Erro ao liberar a vaga.");
   }
 }

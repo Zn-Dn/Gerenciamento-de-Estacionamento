@@ -1,3 +1,4 @@
+import {verificarToken} from "../middlewares/autenticar.js"
 import { Router } from "express";
 import {
     deletarVaga,
@@ -6,7 +7,7 @@ import {
 
 const router = Router();
 
-router.get("/vagas/ocupadas", vagasOcupadas);
-router.delete("/vagas/:numero", deletarVaga);
+router.get("/vagas/ocupadas",verificarToken,vagasOcupadas);
+router.delete("/vagas/:numero",verificarToken,deletarVaga);
 
 export default router;

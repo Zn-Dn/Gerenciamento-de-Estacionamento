@@ -1,5 +1,6 @@
 import jwt from "jsonwebtoken";
 import {loginFuncionario} from "../repositories/login.repository.js"
+import byt from "bcrypt"
 
 export async function autenticar(email:string, senha:string) {
 const secret = process.env.JWT_SECRET
@@ -14,10 +15,11 @@ if(!secret){
     return null;
 }
 
-if (usuario.senha !== senha) {
-    console.log("Senha diferente");
+const senhaCorreta = await byt.compare(senha, usuario.senha);
+
+if (!senhaCorreta) {
     return null;
-} 
+}
 
     const token = jwt.sign(
         { id: usuario.id, email: usuario.email },
