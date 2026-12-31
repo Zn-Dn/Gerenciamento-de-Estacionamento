@@ -1,5 +1,5 @@
-import { Request,Response } from "express";
-
+import { Request,Response,NextFunction } from "express";
+import { AppError } from "../errors/AppError.js";
 
 import {
     liberarVaga,
@@ -7,7 +7,7 @@ import {
     obterVagasOcupadas
 } from "../services/vagas.service.js";
  
-export async function vagasOcupadas(req:Request, res:Response) {
+export async function vagasOcupadas(req:Request, res:Response,next:NextFunction) {
     try {
         const linhas = await obterVagasOcupadas();
 
@@ -15,27 +15,29 @@ export async function vagasOcupadas(req:Request, res:Response) {
         res.status(200).json({ status: true, ocupadas: linhas });
     } catch (erro:unknown) {
         console.log("ERRO REAL ao listar vagas:", erro);
-        res.status(500).json({ erro: "Erro ao listar vagas" });
+     return  next(erro)
     }
 }
 
-export function deletarVaga(req:Request, res:Response) {
+export function deletarVaga(req:Request, res:Response,next:NextFunction) {
     try {
         const numero = Number(req.params.numero);
 
         if (!numeroDeVagaValido(numero)) {
-            return res.status(400).json({ erro: "Número de vaga inválido" });
+            throw new AppError("Número de vaga inválido", 400);
+            
         }
 
         const apagou = liberarVaga(numero);
 
         if (!apagou) {
-            return res.status(404).json({ erro: "Essa vaga não está ocupada" });
+             throw new AppError("Essa vaga não está ocupada", 404);
+           
         }
 
         res.json({ status: true, mensagem: "Vaga liberada" });
     } catch (erro:unknown) {
         console.log("ERRO REAL ao liberar vaga:", erro);
-        res.status(500).json({ erro: "Erro ao liberar vaga" });
+      return next(erro)
     }
 }

@@ -1,5 +1,5 @@
-import { Request, Response } from "express";
-
+import { Request, Response, NextFunction } from "express";
+import { AppError } from "../errors/AppError.js";
 interface cadastrouser {
   nome: unknown;
   cpf: unknown;
@@ -17,7 +17,11 @@ import {
   removerMotorista,
 } from "../services/clientes.service.js";
 
-export async function cadastrar(req: Request, res: Response) {
+export async function cadastrar(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
   try {
     const {
       nome,
@@ -35,10 +39,10 @@ export async function cadastrar(req: Request, res: Response) {
       typeof telefone !== "string" ||
       typeof duracao !== "number" ||
       typeof placa !== "string" ||
-    typeof modelo  !== "string" ||
-     typeof cor !== "string"
+      typeof modelo !== "string" ||
+      typeof cor !== "string"
     ) {
-      return res.status(400).json({ erro: "Todos os campos são obrigatórios" });
+      throw new AppError("Todos os campos são obrigatórios", 400);
     }
 
     const vaga = await cadastrarCliente({
@@ -69,77 +73,81 @@ export async function cadastrar(req: Request, res: Response) {
       ) {
         const detalhes = `${erro.message} ${erro.message ?? ""}`.toLowerCase();
         if (detalhes.includes("cpf")) {
-          return res.status(409).json({ erro: "CPF já cadastrado" });
+          throw new AppError("CPF já cadastrado", 409);
         }
         if (detalhes.includes("telefone")) {
-          return res.status(409).json({ erro: "Telefone já cadastrado" });
+          throw new AppError("Telefone já cadastrado", 409);
         }
         if (detalhes.includes("placa")) {
-          return res.status(409).json({ erro: "Placa já cadastrada" });
+           throw new AppError("Placa já cadastrada", 409);
+       
         }
         return res.status(409).json({ erro: "Registro duplicado" });
       }
     }
-    res.status(500).json({ erro: "Erro ao cadastrar" });
+   return next(erro)
   }
 }
 
-export async function encontrarMotorista(req: Request, res: Response) {
+export async function encontrarMotorista(req: Request, res: Response,next:NextFunction) {
   try {
     const nomeDoCliente = String(req.query.nomeDoCliente ?? "").trim();
 
     if (!nomeDoCliente) {
-      return res.status(400).json({ erro: "Nome é obrigatório" });
+           throw new AppError("Nome é obrigatório", 400);
+      
     }
 
     const motorista = await encontrarMotoristaService(nomeDoCliente);
 
     if (!motorista) {
-      return res.status(404).json({ erro: "Motorista não encontrado" });
+       throw new AppError("Motorista não encontrado", 404);
+   
     }
 
     res.json(motorista);
   } catch (erro) {
     console.error("ERRO REAL ao buscar motorista:", erro);
-    res.status(500).json({ erro: "Erro ao buscar motorista" });
+return next(erro)
   }
 }
 
 export async function deletarMotorista(
   req: Request<{ nomedomotorista: string }>,
   res: Response,
+  next:NextFunction
 ) {
   try {
     const nome = req.params.nomedomotorista.trim();
     console.log("Nome recebido:", JSON.stringify(nome));
     const resultado = await removerMotorista(nome);
 
-    if (resultado.affectedRows === 0) {
-      return res.status(404).json({ erro: "Motorista não encontrado" });
+    if (resultado.affectedRows === 0) { 
+       throw new AppError("Motorista não encontrado", 404);
+      
     }
 
     res.json({ status: true, mensagem: "Motorista removido" });
   } catch (erro: unknown) {
     console.error("ERRO REAL ao deletar:", erro);
-    res.status(500).json({ erro: "Erro ao deletar motorista" });
+   return next(erro)
   }
 }
 
-export async function dadosCliente(req: Request, res: Response) {
+export async function dadosCliente(req: Request, res: Response,next:NextFunction) {
   try {
     const numero = req.params.numero;
     console.log("dados recebido" + numero);
     if (!numero) {
-      return res.status(400).json({ mensagem: "Valor não existe" });
+       throw new AppError("Valor não existe", 400);
+    
     }
 
     const resultadodados = await obterInformacoesDaVaga(Number(numero));
     console.log("RESULTADO DO BANCO:", resultadodados);
 
     if (!resultadodados) {
-      return res
-        .status(404)
-        .json({ mensagem: "Nenhum cliente encontrado nessa vaga" });
+         throw new AppError("Nenhum cliente encontrado nessa vaga", 404);
     }
 
     res.status(200).json({
@@ -148,6 +156,6 @@ export async function dadosCliente(req: Request, res: Response) {
     });
   } catch (erro) {
     console.log("ERRO REAL:", erro);
-    res.status(500).json({ erro: "Erro interno do servidor" });
+return next(erro)
   }
 }

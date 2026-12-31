@@ -2,14 +2,16 @@ import {buscarToken} from "../repositories/inserirTokenNaBlacklist.js"
 import { Request,Response,NextFunction } from "express";
 import "dotenv/config"
 import JWT from "jsonwebtoken"
+import {AppError} from "../errors/AppError.js"
+
 
 export async function verificarToken(req:Request,res:Response,next:NextFunction){
+
 const [tipo, token] = req.headers.authorization?.split(" ") ?? [];
-console.log("Recebeu Authorization?", Boolean(req.headers.authorization));
-console.log("Tipo:", tipo);
-console.log("Recebeu token?", Boolean(token));
+
 if (tipo !== "Bearer" || !token) {
   return res.status(401).json({ mensagem: "Token não informado ou inválido" });
+
 }
 
 
@@ -29,7 +31,8 @@ const tokenRevogado = await buscarToken(token);
 
 
 if (tokenRevogado) {
-    return res.status(401).json({ mensagem: "Token revogado" });
+    throw new AppError("Token revogado",401)
+    
 }
 }
 catch(erro){

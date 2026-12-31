@@ -20,12 +20,11 @@ res.status(200).json({
 })
     
     }
-    catch(err){
-console.error(err )
+    catch(erro){
+console.error(erro)
 
-res.status(500).json({
-    error:"error interno no servidor"
-})
+return next(erro)
+
     }
 
     

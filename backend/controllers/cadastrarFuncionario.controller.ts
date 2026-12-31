@@ -1,6 +1,7 @@
-import { Request,Response } from "express";
+import { Request,Response,NextFunction } from "express";
 import {verificarAdm,cadastraFuncionario} from "../repositories/cadastraPeloAdm.js"
 import byt from "bcrypt"
+import { AppError } from "../errors/AppError.js";
 interface infor {
     nome:string,
     email:string,
@@ -8,7 +9,7 @@ interface infor {
     emailAdm:string,
     senhaAdm:string
 }
-export async function AdicionarFuncionario(req:Request,res:Response){
+export async function AdicionarFuncionario(req:Request,res:Response,next:NextFunction){
 const {nome,email,senhafunc,emailAdm,senhaAdm} = (req.body ?? {} ) as infor
 
 try{
@@ -19,11 +20,13 @@ const admin = resultAdm[0];
 
 
 if (!admin || !(await byt.compare(senhaAdm, admin.senha))) {
-    return res.status(401).json({ mensagem: "Credenciais inválidas" });
+    throw new AppError("Credenciais inválidas",401)
+  
 }
 
 if (admin.role !== "admin") {
-    return res.status(403).json({ mensagem: "Você não tem autorização" });
+    throw new AppError("Você não tem autorização",403)
+    
 }
 
 await byt.compare(senhaAdm, admin.senha);
@@ -41,9 +44,9 @@ if(!senhaHasFuncionario){
 const result = await cadastraFuncionario(nome,email,senhaHasFuncionario)
 
 if(result.affectedRows === 0){
-  return  res.status(404).json({
-        mensagem:"nao foi possivel cadastrar o fucionario"
-    })
+    throw new AppError("nao foi possivel cadastrar o fucionario",404)
+  
+    
 }
 
 res.status(200).json({
@@ -52,8 +55,6 @@ res.status(200).json({
 }
 catch (error: unknown) {
     console.error(error);
-    return res.status(500).json({
-        mensagem: "Erro ao cadastrar funcionário"
-    });
+    return next(error)
 }
 }
