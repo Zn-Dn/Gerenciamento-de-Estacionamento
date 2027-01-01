@@ -71,3 +71,21 @@ export interface MotoristaBuscado {
 export interface MotoristaBuscadoResposta
   extends Omit<MotoristaBuscado, "entrada" | "tempo">,
     DadosTemporaisResposta {}
+
+export interface CadastrarFuncionarioPayload {
+  nome: string;
+  email: string;
+  senhafunc: string;
+  emailAdm: string;
+  senhaAdm: string;
+}
+
+export interface RegistroHistorico {
+  nome: string;
+  placa: string;
+  data_entrada: string;
+  saida_prevista: string | null;
+  data_saida_real: string | null;
+  preco: string | number | null;
+  adicional: string | number | null;
+}

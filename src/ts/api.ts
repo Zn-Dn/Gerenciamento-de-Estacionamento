@@ -1,10 +1,12 @@
 import type {
   CadastroPayload,
   CadastroResposta,
+  CadastrarFuncionarioPayload,
   Cliente,
   ClienteResposta,
   DadosClienteResposta,
   DadosTemporaisResposta,
+  RegistroHistorico,
   LoginPayload,
   LoginResposta,
   MotoristaBuscado,
@@ -59,7 +61,11 @@ async function criarErroDaResposta(resposta: Response, mensagemPadrao: string): 
   return criarErroHttp(resposta.status, mensagem);
 }
 
-async function fetchAutenticado(url: string, opcoes: RequestInit = {}): Promise<Response> {
+async function fetchAutenticado(
+  url: string,
+  opcoes: RequestInit = {},
+  redirecionarAoExpirar = true,
+): Promise<Response> {
   console.log("URL:", url);
 
   const headers = new Headers(opcoes.headers);
@@ -73,7 +79,9 @@ console.log("Tem token?", Boolean(token));
 
   if (resposta.status === 401) {
     removerToken();
-    window.location.assign(PAGINA_LOGIN);
+    if (redirecionarAoExpirar) {
+      window.location.assign(PAGINA_LOGIN);
+    }
   }
 
   return resposta;
@@ -215,6 +223,33 @@ function ehRespostaDadosCliente(dados: unknown): dados is DadosClienteResposta {
   );
 }
 
+function ehRegistroHistorico(dados: unknown): dados is RegistroHistorico {
+  if (typeof dados !== "object" || dados === null) {
+    return false;
+  }
+
+  return (
+    "nome" in dados &&
+    typeof dados.nome === "string" &&
+    "placa" in dados &&
+    typeof dados.placa === "string" &&
+    "data_entrada" in dados &&
+    typeof dados.data_entrada === "string" &&
+    "saida_prevista" in dados &&
+    (typeof dados.saida_prevista === "string" || dados.saida_prevista === null) &&
+    "data_saida_real" in dados &&
+    (typeof dados.data_saida_real === "string" || dados.data_saida_real === null) &&
+    "preco" in dados &&
+    (typeof dados.preco === "string" ||
+      typeof dados.preco === "number" ||
+      dados.preco === null) &&
+    "adicional" in dados &&
+    (typeof dados.adicional === "string" ||
+      typeof dados.adicional === "number" ||
+      dados.adicional === null)
+  );
+}
+
 export async function login(payload: LoginPayload): Promise<LoginResposta> {
   const resposta = await fetch("/login", {
     method: "POST",
@@ -324,4 +359,39 @@ export async function deletarMotoristaPorVaga(numero: number): Promise<void> {
   if (!resposta.ok) {
     throw await criarErroDaResposta(resposta, "Erro ao liberar a vaga.");
   }
+}
+
+export async function cadastrarFuncionario(
+  payload: CadastrarFuncionarioPayload,
+): Promise<void> {
+  const resposta = await fetchAutenticado(
+    "/funcionarios",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    },
+    false,
+  );
+
+  if (!resposta.ok) {
+    throw await criarErroDaResposta(resposta, "Não foi possível cadastrar o funcionário.");
+  }
+}
+
+export async function buscarHistorico(): Promise<RegistroHistorico[]> {
+  const resposta = await fetchAutenticado("/historico", {}, false);
+
+  if (!resposta.ok) {
+    throw await criarErroDaResposta(resposta, "Erro ao buscar histórico.");
+  }
+
+  const dados: unknown = await resposta.json();
+  if (!Array.isArray(dados) || !dados.every(ehRegistroHistorico)) {
+    throw new ErroRespostaDados("A resposta do histórico tem um formato inválido.");
+  }
+
+  return dados;
 }

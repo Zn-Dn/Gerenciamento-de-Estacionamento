@@ -27,6 +27,28 @@
              <p>vagas Totais</p>
                <strong></strong>
             </article>
+
+            <div class="acoes-usuario">
+                <button
+                    type="button"
+                    class="botao-usuario"
+                    aria-label="Abrir menu do usuário"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    aria-controls="menu-usuario">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i>
+                </button>
+                <div id="menu-usuario" class="menu-usuario" role="menu" hidden>
+                    <button type="button" role="menuitem" data-acao-usuario="funcionario">
+                        <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+                        Adicionar funcionário
+                    </button>
+                    <button type="button" role="menuitem" data-acao-usuario="historico">
+                        <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+                        Histórico
+                    </button>
+                </div>
+            </div>
   
         </section>
 

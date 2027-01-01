@@ -1,4 +1,4 @@
-import { buscarDadosClientePorVaga, listarVagasOcupadas } from "./api.js";
+import { buscarDadosClientePorVaga, buscarHistorico, cadastrarFuncionario, ehErroHttp, listarVagasOcupadas, } from "./api.js";
 import { VALOR_HORA } from "./constants.js";
 import { calcularHoraSaidaEmMs, calcularTempoRestante, calcularValor, formatarHora, formatarMoeda, calcularExcedenteMs, } from "./utils.js";
 import { criarOpcoes } from "./mostrarOpcoes.js";
@@ -208,4 +208,264 @@ buttonCadastra?.addEventListener("click", () => {
 });
 buscar?.addEventListener("click", () => {
     window.location.href = "/html/motorista.html";
+});
+const botaoUsuario = document.querySelector(".botao-usuario");
+const menuUsuario = document.querySelector("#menu-usuario");
+function fecharMenuUsuario() {
+    if (!menuUsuario || !botaoUsuario)
+        return;
+    menuUsuario.hidden = true;
+    botaoUsuario.setAttribute("aria-expanded", "false");
+}
+function fecharModalUsuario() {
+    document.querySelector(".modal-dashboard")?.remove();
+}
+function criarBotaoFecharModal() {
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.className = "fechar-modal-dashboard";
+    botao.setAttribute("aria-label", "Fechar janela");
+    const icone = document.createElement("i");
+    icone.classList.add("fa-solid", "fa-xmark");
+    icone.setAttribute("aria-hidden", "true");
+    botao.appendChild(icone);
+    botao.addEventListener("click", fecharModalUsuario);
+    return botao;
+}
+function criarModalUsuario(tituloTexto) {
+    const fundo = document.createElement("div");
+    fundo.className = "modal-dashboard";
+    fundo.addEventListener("click", (evento) => {
+        if (evento.target === fundo)
+            fecharModalUsuario();
+    });
+    const conteudo = document.createElement("section");
+    conteudo.className = "conteudo-modal-dashboard";
+    conteudo.setAttribute("role", "dialog");
+    conteudo.setAttribute("aria-modal", "true");
+    conteudo.setAttribute("aria-labelledby", "titulo-modal-dashboard");
+    const cabecalho = document.createElement("header");
+    cabecalho.className = "cabecalho-modal-dashboard";
+    const titulo = document.createElement("h2");
+    titulo.id = "titulo-modal-dashboard";
+    titulo.textContent = tituloTexto;
+    cabecalho.append(titulo, criarBotaoFecharModal());
+    conteudo.appendChild(cabecalho);
+    fundo.appendChild(conteudo);
+    document.body.appendChild(fundo);
+    conteudo.querySelector(".fechar-modal-dashboard")?.focus();
+    return { fundo, conteudo };
+}
+function criarCampoFormulario(rotuloTexto, tipo, nome, autocomplete) {
+    const rotulo = document.createElement("label");
+    rotulo.className = "campo-formulario-dashboard";
+    const texto = document.createElement("span");
+    texto.textContent = rotuloTexto;
+    const campo = document.createElement("input");
+    campo.type = tipo;
+    campo.name = nome;
+    campo.setAttribute("autocomplete", autocomplete);
+    campo.required = true;
+    rotulo.append(texto, campo);
+    return { rotulo, campo };
+}
+function definirMensagem(elemento, mensagem, estado) {
+    elemento.textContent = mensagem;
+    elemento.className = "mensagem-modal-dashboard";
+    if (estado)
+        elemento.classList.add(`mensagem-${estado}`);
+}
+function abrirCadastroFuncionario() {
+    const { conteudo } = criarModalUsuario("Adicionar funcionário");
+    const formulario = document.createElement("form");
+    formulario.className = "formulario-funcionario-dashboard";
+    const nome = criarCampoFormulario("Nome", "text", "nome", "name");
+    const email = criarCampoFormulario("E-mail do funcionário", "email", "email", "email");
+    const senhaFuncionario = criarCampoFormulario("Senha do funcionário", "password", "senhafunc", "new-password");
+    const emailAdm = criarCampoFormulario("E-mail do administrador", "email", "emailAdm", "username");
+    const senhaAdm = criarCampoFormulario("Senha do administrador", "password", "senhaAdm", "current-password");
+    const mensagem = document.createElement("p");
+    mensagem.className = "mensagem-modal-dashboard";
+    mensagem.setAttribute("role", "status");
+    mensagem.setAttribute("aria-live", "polite");
+    const enviar = document.createElement("button");
+    enviar.type = "submit";
+    enviar.className = "botao-modal-dashboard";
+    enviar.textContent = "Adicionar funcionário";
+    formulario.append(nome.rotulo, email.rotulo, senhaFuncionario.rotulo, emailAdm.rotulo, senhaAdm.rotulo, mensagem, enviar);
+    formulario.addEventListener("submit", async (evento) => {
+        evento.preventDefault();
+        if (enviar.disabled)
+            return;
+        const payload = {
+            nome: nome.campo.value.trim(),
+            email: email.campo.value.trim(),
+            senhafunc: senhaFuncionario.campo.value,
+            emailAdm: emailAdm.campo.value.trim(),
+            senhaAdm: senhaAdm.campo.value,
+        };
+        senhaFuncionario.campo.value = "";
+        senhaAdm.campo.value = "";
+        enviar.disabled = true;
+        definirMensagem(mensagem, "Enviando cadastro...", "carregando");
+        try {
+            await cadastrarFuncionario(payload);
+            definirMensagem(mensagem, "Funcionário cadastrado com sucesso.", "sucesso");
+        }
+        catch (erro) {
+            definirMensagem(mensagem, ehErroHttp(erro)
+                ? erro.message
+                : "Não foi possível cadastrar o funcionário. Tente novamente.", "erro");
+        }
+        finally {
+            senhaFuncionario.campo.value = "";
+            senhaAdm.campo.value = "";
+            enviar.disabled = false;
+        }
+    });
+    conteudo.appendChild(formulario);
+}
+function formatarDataHistorico(valor) {
+    if (valor === null)
+        return "—";
+    let dataNormalizada = valor;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        dataNormalizada = `${valor}T00:00:00`;
+    }
+    else if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(valor)) {
+        dataNormalizada = valor.replace(" ", "T");
+    }
+    const data = new Date(dataNormalizada);
+    if (!Number.isFinite(data.getTime()))
+        return "Data inválida";
+    return new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    }).format(data);
+}
+function formatarValorHistorico(valor) {
+    if (valor === null || valor === "")
+        return "—";
+    const numero = Number(valor);
+    return Number.isFinite(numero) ? formatarMoeda(numero) : "Valor inválido";
+}
+function criarTabelaHistorico(registros) {
+    const tabela = document.createElement("table");
+    tabela.className = "tabela-historico-dashboard";
+    const cabecalho = document.createElement("thead");
+    const linhaCabecalho = document.createElement("tr");
+    for (const texto of [
+        "Nome",
+        "Placa",
+        "Data de entrada",
+        "Saída prevista",
+        "Saída real",
+        "Preço",
+        "Adicional",
+    ]) {
+        const celula = document.createElement("th");
+        celula.scope = "col";
+        celula.textContent = texto;
+        linhaCabecalho.appendChild(celula);
+    }
+    cabecalho.appendChild(linhaCabecalho);
+    const corpo = document.createElement("tbody");
+    for (const registro of registros) {
+        const linha = document.createElement("tr");
+        const valores = [
+            registro.nome,
+            registro.placa,
+            formatarDataHistorico(registro.data_entrada),
+            formatarDataHistorico(registro.saida_prevista),
+            formatarDataHistorico(registro.data_saida_real),
+            formatarValorHistorico(registro.preco),
+            formatarValorHistorico(registro.adicional),
+        ];
+        for (const valor of valores) {
+            const celula = document.createElement("td");
+            celula.textContent = valor;
+            linha.appendChild(celula);
+        }
+        corpo.appendChild(linha);
+    }
+    tabela.append(cabecalho, corpo);
+    return tabela;
+}
+async function carregarHistorico(area) {
+    const mensagem = document.createElement("p");
+    mensagem.className = "mensagem-modal-dashboard mensagem-carregando";
+    mensagem.setAttribute("role", "status");
+    mensagem.textContent = "Carregando histórico...";
+    area.appendChild(mensagem);
+    try {
+        const registros = await buscarHistorico();
+        mensagem.remove();
+        if (registros.length === 0) {
+            const vazio = document.createElement("p");
+            vazio.className = "mensagem-modal-dashboard";
+            vazio.textContent = "Ainda não há registros no histórico.";
+            area.appendChild(vazio);
+            return;
+        }
+        const tabelaContainer = document.createElement("div");
+        tabelaContainer.className = "tabela-historico-container";
+        tabelaContainer.appendChild(criarTabelaHistorico(registros));
+        area.appendChild(tabelaContainer);
+    }
+    catch (erro) {
+        if (ehErroHttp(erro) && erro.status === 401) {
+            definirMensagem(mensagem, "Sua sessão expirou. Entre novamente para continuar.", "erro");
+            const linkLogin = document.createElement("a");
+            linkLogin.className = "link-login-dashboard";
+            linkLogin.href = "/";
+            linkLogin.textContent = "Ir para o login";
+            area.appendChild(linkLogin);
+            return;
+        }
+        definirMensagem(mensagem, ehErroHttp(erro) ? erro.message : "Não foi possível carregar o histórico.", "erro");
+    }
+}
+function abrirHistorico() {
+    const { conteudo } = criarModalUsuario("Histórico");
+    const area = document.createElement("div");
+    area.className = "area-historico-dashboard";
+    conteudo.appendChild(area);
+    void carregarHistorico(area);
+}
+botaoUsuario?.addEventListener("click", () => {
+    if (!menuUsuario)
+        return;
+    menuUsuario.hidden = !menuUsuario.hidden;
+    botaoUsuario.setAttribute("aria-expanded", String(!menuUsuario.hidden));
+});
+menuUsuario?.addEventListener("click", (evento) => {
+    const alvo = evento.target;
+    if (!(alvo instanceof Element))
+        return;
+    const opcao = alvo.closest("[data-acao-usuario]");
+    const acao = opcao?.dataset.acaoUsuario;
+    fecharMenuUsuario();
+    if (acao === "funcionario")
+        abrirCadastroFuncionario();
+    if (acao === "historico")
+        abrirHistorico();
+});
+document.addEventListener("click", (evento) => {
+    if (!menuUsuario || menuUsuario.hidden)
+        return;
+    const alvo = evento.target;
+    if (alvo instanceof Node &&
+        !menuUsuario.contains(alvo) &&
+        !botaoUsuario?.contains(alvo)) {
+        fecharMenuUsuario();
+    }
+});
+document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape")
+        return;
+    fecharMenuUsuario();
+    fecharModalUsuario();
 });
