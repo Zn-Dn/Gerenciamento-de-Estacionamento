@@ -8,6 +8,8 @@ interface cadastrouser {
   placa: unknown;
   modelo: unknown;
   cor: unknown;
+  preco: unknown;
+  saida_prevista: unknown;
 }
 
 import {
@@ -31,6 +33,8 @@ export async function cadastrar(
       placa,
       modelo,
       cor,
+      preco,
+      saida_prevista,
     } = (req.body ?? {}) as cadastrouser;
 
     if (
@@ -40,11 +44,21 @@ export async function cadastrar(
       typeof duracao !== "number" ||
       typeof placa !== "string" ||
       typeof modelo !== "string" ||
-      typeof cor !== "string"
+      typeof cor !== "string" ||
+      typeof preco !== "number"
+
+      
     ) {
       throw new AppError("Todos os campos são obrigatórios", 400);
     }
 
+if (
+  !(saida_prevista instanceof Date) ||
+  Number.isNaN(saida_prevista.getTime())
+) {
+  throw new AppError("Data de saída prevista inválida", 400);
+}
+    
     const vaga = await cadastrarCliente({
       nome,
       cpf,
@@ -53,6 +67,8 @@ export async function cadastrar(
       placa,
       modelo,
       cor,
+      preco,
+      saida_prevista
     });
     res.json({
       mensagem: "Cadastro realizado com sucesso",
