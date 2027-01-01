@@ -16,8 +16,7 @@ export async function inserirCliente(
     modelo,
     cor,
     preco,
-    saida_prevista,
-    entrada,
+    entrada
   }: {
     nome: string;
     cpf: string;
@@ -27,25 +26,25 @@ export async function inserirCliente(
     modelo: string;
     cor: string;
     preco: number;
-    saida_prevista: Date;
     entrada: Date;
+   
   },
 ): Promise<ResultSetHeader> {
   const [result] = await tx.execute<ResultSetHeader>(
-    `INSERT INTO cadastrocliente(nome, cpf, telefone, duracao, placa, modelo, cor,preco, entrada, saida_prevista)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [nome, cpf, telefone, duracao, placa, modelo, cor, preco, entrada, saida_prevista   ],
+    `INSERT INTO cadastrocliente(nome, cpf, telefone, duracao, placa, modelo, cor,preco, entrada)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [nome, cpf, telefone, duracao, placa, modelo, cor, preco, entrada],
   );
 
   return result;
 }
 
-export async function listarNumerosOcupados() {
-  const [rows] = await connection.query<RowDataPacket[]>(
+export async function listarNumerosOcupados(tx: PoolConnection) {
+  const [rows] = await tx.query<RowDataPacket[]>(
     "SELECT id AS numero FROM vagas_ocupadas",
   );
-  return rows;
-}
+    return rows;
+  }
 
 export async function associarClienteAVaga(
   tx: PoolConnection,
@@ -60,22 +59,21 @@ export async function associarClienteAVaga(
   return result;
 }
 
-export async function removerVagasDoCliente(tx: PoolConnection, nome: string) {
+export async function removerVagasDoCliente(tx: PoolConnection, clienteId: number) {
   const [result] = await tx.query<ResultSetHeader>(
-    `DELETE FROM vagas_ocupadas
-         WHERE cliente_id IN (SELECT id FROM cadastrocliente WHERE nome = ?)`,
-    [nome],
+    "DELETE FROM vagas_ocupadas WHERE cliente_id = ?",
+    [clienteId],
   );
   return result;
 }
 
-export async function removerClientePorNome(
+export async function removerClientePorId(
   tx: PoolConnection,
-  nome: string,
+  clienteId: number,
 ): Promise<ResultSetHeader> {
   const [result] = await tx.query<ResultSetHeader>(
-    "DELETE FROM cadastrocliente WHERE nome = ?",
-    [nome],
+    "DELETE FROM cadastrocliente WHERE id = ?",
+    [clienteId],
   );
   return result;
 }
@@ -101,7 +99,7 @@ export async function buscarInformacoesDaVaga(numero: number) {
 
 export async function buscarMotoristaPorNome(nome: string) {
   const [rows] = await connection.query<RowDataPacket[]>(
-    `SELECT nome, telefone, placa, duracao AS tempo, entrada
+    `SELECT id, nome, telefone, placa, duracao AS tempo, entrada
          FROM cadastrocliente
          WHERE lower(nome) =  lower(?)`,
     [nome],

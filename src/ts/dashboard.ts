@@ -98,12 +98,19 @@ async function criarcardsposicao(): Promise<VagaOcupada[]> {
       cardPosicao.addEventListener("click", () => {
         const numero = Number(cardPosicao.dataset.numero);
 
-        if (cardAberto) {
+        if (cardAberto || !ocupadas.has(numero)) {
+          return;
+        }
+
+        const vagaOcupada = listaOcupadas.find(
+          (vaga) => Number(vaga.numero) === numero,
+        );
+        if (!vagaOcupada) {
           return;
         }
 
         cardAberto = true;
-        mostraInfor(numero);
+        mostraInfor(numero, vagaOcupada.cliente_id);
       });
 
       posicaoVagas.appendChild(cardPosicao);
@@ -117,7 +124,7 @@ async function criarcardsposicao(): Promise<VagaOcupada[]> {
   }
 }
 
-async function mostraInfor(numero: number) {
+async function mostraInfor(numero: number, clienteId: number) {
   if (!numero) {
     cardAberto = false;
     return;
@@ -125,14 +132,18 @@ async function mostraInfor(numero: number) {
 
   try {
     const dadosDoBack = await buscarDadosClientePorVaga(numero);
-    mostraInforTela(dadosDoBack, numero); // ← MUDOU: passa o número
+    mostraInforTela(dadosDoBack, numero, clienteId);
   } catch (erro) {
     console.log("Erro na requisicao:", erro);
     cardAberto = false;
   }
 }
 
-function mostraInforTela(resultado: Cliente, numero: number) { 
+function mostraInforTela(
+  resultado: Cliente,
+  numero: number,
+  clienteId: number,
+) {
   const saidaMs = calcularHoraSaidaEmMs(resultado.entrada, resultado.tempo);
   const horarioSaida = formatarHora(saidaMs);
   const restanteMs = calcularTempoRestante(Date.now(), saidaMs);
@@ -183,7 +194,7 @@ function mostraInforTela(resultado: Cliente, numero: number) {
     return;
   }
 
-  menu = criarOpcoes(numero, resultado.telefone);
+  menu = criarOpcoes(clienteId, resultado.telefone);
   card.append(menu);
 });
 

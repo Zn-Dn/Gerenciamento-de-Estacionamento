@@ -9,6 +9,7 @@ export interface Cliente {
 
 export interface VagaOcupada {
   numero: number;
+  cliente_id: number;
   entrada: number;
   tempo: number;
 }
@@ -20,6 +21,7 @@ export interface DadosTemporaisResposta {
 
 export interface VagaOcupadaResposta extends DadosTemporaisResposta {
   numero: number | string;
+  cliente_id: number | string;
 }
 
 export interface CadastroPayload {
@@ -27,6 +29,7 @@ export interface CadastroPayload {
   cpf: string;
   telefone: string;
   tempo: number;
+  preco: number;
   placa: string;
   modelo: string;
   cor: string;
@@ -61,6 +64,7 @@ export interface LoginResposta {
 }
 
 export interface MotoristaBuscado {
+  id: number;
   nome: string;
   telefone: string;
   entrada: number;

@@ -19,7 +19,7 @@ export async function vagasOcupadas(req:Request, res:Response,next:NextFunction)
     }
 }
 
-export function deletarVaga(req:Request, res:Response,next:NextFunction) {
+export async function deletarVaga(req:Request, res:Response,next:NextFunction) {
     try {
         const numero = Number(req.params.numero);
 
@@ -28,7 +28,7 @@ export function deletarVaga(req:Request, res:Response,next:NextFunction) {
             
         }
 
-        const apagou = liberarVaga(numero);
+        const apagou = await liberarVaga(numero);
 
         if (!apagou) {
              throw new AppError("Essa vaga não está ocupada", 404);

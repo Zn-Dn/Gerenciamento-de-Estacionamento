@@ -3,16 +3,18 @@ import { Request,Response,NextFunction } from 'express'
 import {buscarNumeroMototrista} from '../repositories/buscarTelefone.repository.js'
 
 export async function enviarMensagem_controller(req:Request,res:Response,next:NextFunction){
-      const {id} = req.body 
+       
       try{
-     if(!id){
-  res.status(400).json({
-    mensagem:"nao foi possivel encontra esse motorista"
-})
-}
+    const {id} = req.body
+
+     if (typeof id !== "string" || !/^\d+$/.test(id) || Number(id) <= 0) {
+    return res.status(400).json({
+      mensagem: "Informe um ID válido.",
+    });
+  }
 
 
-    const numeroTeleforn = await buscarNumeroMototrista(id)
+     const numeroTeleforn = await buscarNumeroMototrista(Number(id));
 
 res.status(200).json({
     mensagem:"telefone Encontrando",

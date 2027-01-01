@@ -12,7 +12,7 @@ const router = Router();
 
 router.post("/Cadastro",verificarToken,cadastrar);
 router.get("/encontraMotorista",verificarToken,encontrarMotorista);
-router.delete("/deletamotorista/:nomedomotorista",verificarToken,deletarMotorista);
+router.delete("/deletamotorista/:id", verificarToken, deletarMotorista);
 router.get("/dadosCliente/:numero",verificarToken,dadosCliente);
 
 export default router;

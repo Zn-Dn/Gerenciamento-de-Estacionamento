@@ -136,12 +136,22 @@ function normalizarDadosTemporais(
   return { entrada: entradaMs, tempo: tempoMs };
 }
 
+function normalizarIdPositivo(valor: unknown, mensagem: string): number {
+  const id = typeof valor === "number" ? valor : Number(valor);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new ErroRespostaDados(mensagem);
+  }
+  return id;
+}
+
 function ehRespostaMotorista(dados: unknown): dados is MotoristaBuscadoResposta {
   return (
     ehDadosTemporais(dados) &&
+    "id" in dados &&
     "nome" in dados &&
     "telefone" in dados &&
     "placa" in dados &&
+    (typeof dados.id === "number" || typeof dados.id === "string") &&
     typeof dados.nome === "string" &&
     typeof dados.telefone === "string" &&
     typeof dados.placa === "string"
@@ -154,6 +164,10 @@ function normalizarMotoristaBuscado(dados: unknown): MotoristaBuscado {
   }
 
   return {
+    id: normalizarIdPositivo(
+      dados.id,
+      "A resposta do motorista contém um ID inválido.",
+    ),
     nome: dados.nome,
     telefone: dados.telefone,
     placa: dados.placa,
@@ -190,7 +204,13 @@ function normalizarCliente(dados: unknown): Cliente {
 }
 
 function normalizarVagaOcupada(dados: unknown): VagaOcupada {
-  if (!ehDadosTemporais(dados) || !("numero" in dados)) {
+  if (
+    !ehDadosTemporais(dados) ||
+    !("numero" in dados) ||
+    !("cliente_id" in dados) ||
+    (typeof dados.cliente_id !== "number" &&
+      typeof dados.cliente_id !== "string")
+  ) {
     throw new ErroRespostaDados("A resposta da vaga tem um formato inválido.");
   }
 
@@ -201,6 +221,10 @@ function normalizarVagaOcupada(dados: unknown): VagaOcupada {
 
   return {
     numero,
+    cliente_id: normalizarIdPositivo(
+      dados.cliente_id,
+      "A resposta da vaga contém um ID de cliente inválido.",
+    ),
     ...normalizarDadosTemporais(dados),
   };
 }
@@ -331,8 +355,8 @@ export async function buscarMotoristaPorNome(nome: string): Promise<MotoristaBus
   return normalizarMotoristaBuscado(dados);
 }
 
-export async function deletarMotorista(nome: string): Promise<void> {
-  const resposta = await fetchAutenticado(`/deletamotorista/${encodeURIComponent(nome)}`, {
+export async function deletarMotorista(id: number): Promise<void> {
+  const resposta = await fetchAutenticado(`/deletamotorista/${id}`, {
     method: "DELETE",
   });
 
@@ -351,14 +375,6 @@ export async function avisarCliente(numero: number): Promise<{ link: string }> {
   }
 
   return (await resposta.json()) as { link: string };
-}
-
-export async function deletarMotoristaPorVaga(numero: number): Promise<void> {
-  const resposta = await fetchAutenticado(`/vagas/${numero}`, { method: "DELETE" });
-
-  if (!resposta.ok) {
-    throw await criarErroDaResposta(resposta, "Erro ao liberar a vaga.");
-  }
 }
 
 export async function cadastrarFuncionario(

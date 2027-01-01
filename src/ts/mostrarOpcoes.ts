@@ -1,7 +1,7 @@
 import { removerMotorista } from "./removermotorista.js";
 import { EntrarEmContanto } from "./entraEmContanto.js";
 
-export function criarOpcoes(numero: number, telefone: string): HTMLElement {
+export function criarOpcoes(clienteId: number, telefone: string): HTMLElement {
   const opcoes = document.createElement("div");
   opcoes.classList.add("opcoesmenu");
 
@@ -21,7 +21,7 @@ export function criarOpcoes(numero: number, telefone: string): HTMLElement {
     if (!confirm("Deseja realmente excluir este motorista?")) return;
 
     try {
-      await removerMotorista(numero);
+      await removerMotorista(clienteId);
       location.reload();
     } catch (erro) {
       console.log("Erro ao excluir motorista:", erro);

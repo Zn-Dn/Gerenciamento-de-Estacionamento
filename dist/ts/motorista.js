@@ -117,9 +117,9 @@ let motoristaAtual = null;
 const buttonDelete = document.createElement("button");
 buttonDelete.textContent = "Deleta";
 buttonDelete.addEventListener("click", deletaMotorista);
-function criaDelete(nome) {
+function criaDelete(id) {
     informacoes?.appendChild(buttonDelete);
-    motoristaAtual = nome;
+    motoristaAtual = id;
 }
 function limparResultado() {
     clearInterval(intervalo);
@@ -137,13 +137,13 @@ function limpar() {
     }
 }
 async function deletaMotorista() {
-    const nome = motoristaAtual;
-    if (!nome) {
+    const id = motoristaAtual;
+    if (id === null) {
         return;
     }
     buttonDelete.disabled = true;
     try {
-        await deletarMotorista(nome);
+        await deletarMotorista(id);
         limpar();
     }
     catch (erro) {
@@ -155,8 +155,8 @@ async function deletaMotorista() {
 }
 buttonBuscar?.addEventListener("click", async () => {
     const dados = await enviarReqDeBusca();
-    if (dados?.nome) {
-        criaDelete(dados.nome);
+    if (dados?.id) {
+        criaDelete(dados.id);
     }
 });
 document.querySelector("#button-left")?.addEventListener("click", () => {

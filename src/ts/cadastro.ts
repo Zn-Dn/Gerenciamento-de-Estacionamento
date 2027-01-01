@@ -24,18 +24,19 @@ const corInput = obterElemento<HTMLInputElement>("#cor");
 const valorTotalElemento = obterElemento<HTMLElement>("#valor-total");
 const button = obterElemento<HTMLButtonElement>("#buttoncadastro");
 // -----------
-function atualizarValorTotal() {
+function atualizarValorTotal(): number {
   const numero = Number(tempoInput.value);
   const unidade = select.value;
 
   if (!Number.isFinite(numero) || numero <= 0 || (unidade !== "minutos" && unidade !== "horas")) {
     valorTotalElemento.textContent = formatarMoeda(0);
-    return;
+    return 0;
   }
 
   const tempoEmMilissegundos = paraMilissegundos(numero, unidade);
   const valorTotal = calcularValor(tempoEmMilissegundos, VALOR_HORA);
   valorTotalElemento.textContent = formatarMoeda(valorTotal);
+  return valorTotal;
 }
 
 tempoInput.addEventListener("input", atualizarValorTotal);
@@ -57,6 +58,12 @@ button.addEventListener("click", async () => {
   }
 
   const tempoEmMilissegundos = paraMilissegundos(numero, unidade);
+  const preco = atualizarValorTotal();
+
+  if (!Number.isFinite(preco) || preco <= 0) {
+    alert("O preço previsto deve ser maior que zero.");
+    return;
+  }
 
   button.disabled = true;
 
@@ -66,6 +73,7 @@ button.addEventListener("click", async () => {
       cpf: cpfInput.value.trim(),
       telefone: telefoneInput.value.trim(),
       tempo: tempoEmMilissegundos,
+      preco,
       placa: placaInput.value.trim(),
       modelo: modeloInput.value.trim(),
       cor: corInput.value.trim(),

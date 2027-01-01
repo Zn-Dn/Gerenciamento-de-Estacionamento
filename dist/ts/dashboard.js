@@ -54,11 +54,15 @@ async function criarcardsposicao() {
             }
             cardPosicao.addEventListener("click", () => {
                 const numero = Number(cardPosicao.dataset.numero);
-                if (cardAberto) {
+                if (cardAberto || !ocupadas.has(numero)) {
+                    return;
+                }
+                const vagaOcupada = listaOcupadas.find((vaga) => Number(vaga.numero) === numero);
+                if (!vagaOcupada) {
                     return;
                 }
                 cardAberto = true;
-                mostraInfor(numero);
+                mostraInfor(numero, vagaOcupada.cliente_id);
             });
             posicaoVagas.appendChild(cardPosicao);
         }
@@ -70,21 +74,21 @@ async function criarcardsposicao() {
         return [];
     }
 }
-async function mostraInfor(numero) {
+async function mostraInfor(numero, clienteId) {
     if (!numero) {
         cardAberto = false;
         return;
     }
     try {
         const dadosDoBack = await buscarDadosClientePorVaga(numero);
-        mostraInforTela(dadosDoBack, numero); // ← MUDOU: passa o número
+        mostraInforTela(dadosDoBack, numero, clienteId);
     }
     catch (erro) {
         console.log("Erro na requisicao:", erro);
         cardAberto = false;
     }
 }
-function mostraInforTela(resultado, numero) {
+function mostraInforTela(resultado, numero, clienteId) {
     const saidaMs = calcularHoraSaidaEmMs(resultado.entrada, resultado.tempo);
     const horarioSaida = formatarHora(saidaMs);
     const restanteMs = calcularTempoRestante(Date.now(), saidaMs);
@@ -124,7 +128,7 @@ function mostraInforTela(resultado, numero) {
             menu = null;
             return;
         }
-        menu = criarOpcoes(numero, resultado.telefone);
+        menu = criarOpcoes(clienteId, resultado.telefone);
         card.append(menu);
     });
     fechar.addEventListener("click", () => {

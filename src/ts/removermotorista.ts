@@ -1,8 +1,8 @@
-import { deletarMotoristaPorVaga } from "./api.js";
+import { deletarMotorista } from "./api.js";
 
-export async function removerMotorista(numero: number): Promise<boolean> {
+export async function removerMotorista(clienteId: number): Promise<boolean> {
   try {
-    await deletarMotoristaPorVaga(numero);
+    await deletarMotorista(clienteId);
     return true;
   } catch (erro) {
     console.log("erro ao excluir", erro);

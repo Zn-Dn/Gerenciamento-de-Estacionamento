@@ -3,6 +3,7 @@ import type { PoolConnection, RowDataPacket,ResultSetHeader } from "mysql2/promi
 
 export async function listarVagasOcupadas() {
     const [linha] = await connection.query<RowDataPacket[]>(`SELECT vagas_ocupadas.id AS numero,
+               vagas_ocupadas.cliente_id,
                cadastrocliente.duracao AS tempo,
                cadastrocliente.entrada
         FROM vagas_ocupadas
